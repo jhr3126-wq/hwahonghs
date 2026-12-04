@@ -3,795 +3,915 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2026 화홍고 2학기 창의적 체험활동 특기사항 조회</title>
+  <title>2026 화홍고 창의적 체험활동 특기사항 조회</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f8fafc;
-      color: #1e293b;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      letter-spacing: -0.015em;
     }
+    /* 엑셀 스타일 고밀도 스크롤바 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
     .copy-toast {
-      animation: fadeInOut 1.8s ease forwards;
+      animation: fadeSlideUp 0.2s ease-out, fadeOut 0.25s ease-in 1.6s forwards;
     }
-    @keyframes fadeInOut {
-      0% { opacity: 0; transform: translateY(10px); }
-      15% { opacity: 1; transform: translateY(0); }
-      85% { opacity: 1; transform: translateY(0); }
-      100% { opacity: 0; transform: translateY(-6px); }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateY(-4px); }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 h-screen overflow-hidden flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastArea" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Password Lock Screen -->
-  <div id="authScreen" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 border border-slate-200">
-      <div class="flex items-center gap-3 mb-4">
-        <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-          화홍
-        </div>
-        <div>
-          <h1 class="text-xl font-bold text-slate-900">2026 화홍고 2학기 창체 특기사항</h1>
-          <p class="text-xs text-slate-500">교직원 전용 조회 시스템</p>
-        </div>
+  <div id="authScreen" class="fixed inset-0 z-40 bg-slate-900/95 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-7 border border-slate-200">
+      <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg mb-4 shadow-md">
+        화홍
       </div>
-      <p class="text-sm text-slate-600 mb-5 leading-relaxed">
-        학생 개인정보 보호를 위해 교직원 비밀번호를 입력해 주세요.
-      </p>
-      <form id="authForm" class="space-y-4">
-        <div>
-          <label for="pwInput" class="block text-xs font-semibold text-slate-700 mb-1.5">비밀번호</label>
-          <input
-            type="password"
-            id="pwInput"
-            placeholder="비밀번호 4자리 입력"
-            autocomplete="off"
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-center text-lg tracking-widest"
-            required
-          />
-          <p id="pwError" class="hidden text-xs text-rose-600 font-medium mt-2">비밀번호가 일치하지 않습니다. 다시 확인해 주세요.</p>
-        </div>
+      <h1 class="text-lg font-bold text-slate-900">2026 창체 특기사항 조회 시스템</h1>
+      <p class="text-xs text-slate-500 mt-1">교직원 전용 열람 페이지입니다. 비밀번호를 입력해 주세요.</p>
+      <form id="authForm" class="mt-5 space-y-3">
+        <input
+          type="password"
+          id="pwInput"
+          placeholder="비밀번호 입력"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          autofocus
+        />
+        <p id="pwError" class="text-xs text-rose-600 font-medium hidden">비밀번호가 일치하지 않습니다.</p>
         <button
           type="submit"
-          class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl transition shadow-sm"
+          class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm"
         >
-          입장하기
+          열람하기
         </button>
       </form>
     </div>
   </div>
 
-  <!-- Main App -->
-  <div id="mainApp" class="hidden flex-1 flex flex-col">
-    <!-- Top Header -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
-            화홍
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="text-lg sm:text-xl font-bold text-slate-900">2026학년도 2학기 창체활동 특기사항 조회</h1>
-              <span id="updatedBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-medium border border-indigo-100">불러오는 중...</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">깃허브 data.xlsx 자동 연동 · 문구 클릭 또는 버튼으로 원클릭 복사</p>
-          </div>
+  <!-- Main Application (2-Column Split Layout) -->
+  <div id="mainApp" class="hidden flex-1 flex flex-col h-screen overflow-hidden">
+    
+    <!-- Top Compact Control Bar -->
+    <header class="bg-white border-b border-slate-300 px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20">
+      <div class="flex items-center gap-3 flex-wrap">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold text-xs">화홍고</span>
+          <h1 class="font-bold text-slate-900 text-sm">2026 창체 특기사항</h1>
         </div>
 
-        <div class="flex items-center gap-2 self-end sm:self-auto">
-          <button
-            id="reloadExcelBtn"
-            class="px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition flex items-center gap-1.5"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            최신 엑셀 다시 불러오기
+        <div class="h-4 w-[1px] bg-slate-300 hidden sm:block"></div>
+
+        <!-- Grade & Class Selector -->
+        <div class="flex items-center gap-1.5">
+          <select id="gradeSelect" class="px-2.5 py-1 rounded border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+            <option value="1">1학년</option>
+            <option value="2">2학년</option>
+            <option value="3">3학년</option>
+          </select>
+          <select id="classSelect" class="px-2.5 py-1 rounded border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+          </select>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+          <button id="modeStudentBtn" class="px-3 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-700 shadow-2xs">
+            학생별 보기
           </button>
-          <button
-            id="openGuideBtn"
-            class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-200 transition"
-          >
-            업데이트 안내
+          <button id="modeDomainBtn" class="px-3 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900">
+            영역별 모아보기
           </button>
         </div>
+
+        <!-- Domain Filter Chips (Visible in Domain Mode) -->
+        <div id="domainFilterBar" class="hidden flex items-center gap-1">
+          <button data-domain="ALL" class="domain-chip px-2.5 py-1 rounded text-xs font-bold bg-indigo-600 text-white">전체</button>
+          <button data-domain="자율" class="domain-chip px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">자율</button>
+          <button data-domain="진로" class="domain-chip px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">진로</button>
+          <button data-domain="동아리" class="domain-chip px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">동아리</button>
+        </div>
+      </div>
+
+      <!-- Right Controls: Search & Admin -->
+      <div class="flex items-center gap-2">
+        <div class="relative">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="이름, 활동명, 내용 검색..."
+            class="w-48 sm:w-56 pl-7 pr-7 py-1 rounded border border-slate-300 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:border-indigo-500"
+          />
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <button id="clearSearchBtn" class="hidden absolute right-2 top-1 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
+        </div>
+
+        <span id="updatedBadge" class="hidden lg:inline-block text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-1 rounded border border-emerald-200">불러오는 중...</span>
+        <button id="openAdminBtn" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          데이터 관리
+        </button>
       </div>
     </header>
 
-    <!-- Controls Bar -->
-    <section class="bg-white border-b border-slate-200">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <!-- Grade & Class Selector -->
-          <div class="flex flex-wrap items-center gap-2.5">
+    <!-- 2-Column Split Workspace -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      
+      <!-- LEFT PANEL: Common Activities + Student/Nav List -->
+      <aside class="w-full lg:w-[360px] xl:w-[390px] bg-white border-b lg:border-b-0 lg:border-r border-slate-300 flex flex-col shrink-0 max-h-[42vh] lg:max-h-full">
+        
+        <!-- Collapsible Common & Officer Section -->
+        <div class="border-b border-slate-300 bg-slate-50 shrink-0">
+          <button id="toggleCommonBtn" class="w-full px-3.5 py-2 flex items-center justify-between text-left hover:bg-slate-100 transition">
             <div class="flex items-center gap-1.5">
-              <label for="gradeSelect" class="text-xs font-bold text-slate-600">학년</label>
-              <select id="gradeSelect" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="1">1학년</option>
-                <option value="2">2학년</option>
-                <option value="3">3학년</option>
-              </select>
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="commonHeaderTitle" class="text-xs font-bold text-slate-800">학급 공통 자율활동 · 임원 안내</span>
             </div>
+            <span id="commonToggleIcon" class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+              펼치기 ▼
+            </span>
+          </button>
 
-            <div class="flex items-center gap-1.5">
-              <label for="classSelect" class="text-xs font-bold text-slate-600">반</label>
-              <select id="classSelect" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              </select>
-            </div>
-
-            <!-- Student Name / Activity Search -->
-            <div class="relative flex-1 min-w-[180px] sm:w-64">
-              <input
-                type="text"
-                id="searchInput"
-                placeholder="학생 이름 또는 활동명 검색..."
-                class="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              />
-              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <button id="clearSearchBtn" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
-            </div>
-          </div>
-
-          <!-- View Mode Tabs -->
-          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start md:self-auto">
-            <button
-              id="modeStudentBtn"
-              class="px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-indigo-700 shadow-xs"
-            >
-              학생별 보기
-            </button>
-            <button
-              id="modeDomainBtn"
-              class="px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900"
-            >
-              영역별 보기 (자율·진로·동아리)
-            </button>
-          </div>
-        </div>
-
-        <!-- Domain Sub-filter (Visible only in Domain Mode) -->
-        <div id="domainFilterBar" class="hidden flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
-          <span class="text-xs font-semibold text-slate-500 mr-1">영역 선택:</span>
-          <button data-domain="ALL" class="domain-chip px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white transition">전체</button>
-          <button data-domain="자율" class="domain-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">자율활동</button>
-          <button data-domain="진로" class="domain-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">진로활동</button>
-          <button data-domain="동아리" class="domain-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">동아리활동</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Main Content Container -->
-    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
-
-      <!-- Top Shared Info Accordion: 공통 자율활동 + 학급 임원 임기 안내 -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <button
-          id="toggleCommonBtn"
-          class="w-full px-5 py-3.5 bg-indigo-50/70 hover:bg-indigo-50 flex items-center justify-between text-left transition"
-        >
-          <div class="flex items-center gap-2.5">
-            <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-bold">학급 공통</span>
-            <span class="font-bold text-slate-900 text-sm sm:text-base" id="commonHeaderTitle">1학년 1반 공통 자율활동 및 학급 임원 안내</span>
-          </div>
-          <span id="commonToggleIcon" class="text-xs font-semibold text-indigo-700">접기 ▲</span>
-        </button>
-
-        <div id="commonPanel" class="p-5 space-y-5 border-t border-slate-200">
-          <!-- Class Officer Info -->
-          <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-4">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-200/80 text-amber-900">학급 임원 임기 문구</span>
-                <span class="text-xs text-amber-800 font-medium" id="officerClassLabel">1학년 1반</span>
+          <!-- Collapsible Content (Default Hidden for High Density) -->
+          <div id="commonPanel" class="hidden max-h-60 overflow-y-auto border-t border-slate-200 bg-white divide-y divide-slate-200">
+            <!-- Class Officer Row -->
+            <div class="p-2.5 bg-amber-50/40">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-bold text-amber-900">📌 <span id="officerClassLabel"></span> 학급 임원 임기</span>
+                <button id="copyOfficerBtn" class="px-2 py-0.5 rounded bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold">
+                  복사
+                </button>
               </div>
-              <button
-                id="copyOfficerBtn"
-                class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold transition"
-              >
-                문구 복사
-              </button>
+              <p id="officerText" class="text-xs text-slate-700 leading-snug whitespace-pre-line"></p>
             </div>
-            <p id="officerText" class="text-sm text-slate-800 leading-relaxed whitespace-pre-line font-medium"></p>
-          </div>
-
-          <!-- Common Autonomous Activities -->
-          <div>
-            <div class="flex items-center justify-between mb-2.5">
-              <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider">공통 자율활동 문구 모음 (학급 공통 입력용)</h3>
-            </div>
-            <div id="commonList" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            </div>
+            <!-- Common Activities List -->
+            <div id="commonList" class="divide-y divide-slate-200"></div>
           </div>
         </div>
-      </div>
 
-      <!-- Summary Count & Quick Info -->
-      <div class="flex items-center justify-between px-1">
-        <div class="text-sm text-slate-700">
-          <strong id="selectedClassTitle" class="text-slate-900 font-bold text-base">1학년 1반</strong>
-          <span class="mx-1.5 text-slate-300">|</span>
-          <span>조회된 기록 <strong id="recordCount" class="text-indigo-600">0</strong>건</span>
-          <span id="studentCountWrap" class="text-slate-500 text-xs ml-1">(참여 학생 <strong id="studentCount">0</strong>명)</span>
+        <!-- Left List Header -->
+        <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-300 flex items-center justify-between shrink-0">
+          <span id="leftListTitle" class="text-xs font-bold text-slate-700">학생 명단</span>
+          <span class="text-[11px] text-slate-500">
+            총 <strong id="studentCount" class="text-slate-800">0</strong>명 · 기록 <strong id="recordCount" class="text-indigo-700">0</strong>건
+          </span>
         </div>
-      </div>
 
-      <!-- Dynamic Results Container -->
-      <div id="resultsContainer" class="space-y-4"></div>
+        <!-- Scrollable Student Index / Quick Jump List -->
+        <div id="leftNavList" class="flex-1 overflow-y-auto divide-y divide-slate-200">
+          <!-- Populated by JS -->
+        </div>
+      </aside>
 
-    </main>
+      <!-- RIGHT PANEL: High-Density Spreadsheet Style Records -->
+      <main class="flex-1 bg-slate-50 flex flex-col overflow-hidden">
+        <!-- Right Panel Subheader -->
+        <div class="px-4 py-2 bg-white border-b border-slate-300 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <h2 id="selectedClassTitle" class="text-sm font-bold text-slate-900">1학년 1반</h2>
+            <span id="rightSubtitle" class="text-xs text-slate-500">전체 학생 특기사항</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="showAllRightBtn" class="hidden px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-300">
+              전체 학생 모두 보기
+            </button>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">💡 문구를 클릭하면 즉시 클립보드에 복사됩니다</span>
+          </div>
+        </div>
 
-    <!-- Footer -->
-    <footer class="border-t border-slate-200 bg-white py-4 mt-10">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 text-center text-xs text-slate-400">
-        2026학년도 화홍고등학교 2학기 창의적 체험활동 부서별 특기사항 조회 페이지
-      </div>
-    </footer>
+        <!-- Scrollable Table / Dense Grid Area -->
+        <div id="resultsContainer" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </main>
+    </div>
   </div>
 
-  <!-- Guide Modal -->
-  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 class="text-lg font-bold text-slate-900">깃허브 엑셀 자동 연동 안내</h2>
-        <button id="closeGuideBtn" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+  <!-- Admin Excel Modal -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 class="font-bold text-slate-900 text-base">깃허브 엑셀 연동 및 데이터 관리</h3>
+        <button id="closeAdminBtn" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
       </div>
-      <div class="bg-slate-50 rounded-xl p-4 text-xs text-slate-600 space-y-2.5 leading-relaxed border border-slate-200">
-        <p class="font-bold text-slate-800">📌 담당자 업데이트 방법</p>
-        <p>1. 현재 사용 중이신 학교 취합 엑셀 파일의 이름을 <strong><code>data.xlsx</code></strong>로 저장하여 이 페이지와 같은 깃허브 저장소 폴더에 올려두면 자동으로 읽어옵니다.</p>
-        <p>2. 부서별 자료가 추가되거나 수정되면 <strong><code>data.xlsx</code> 파일만 깃허브에 덮어쓰기</strong> 하시면 HTML을 고치지 않아도 모든 선생님 화면에 즉시 반영됩니다.</p>
-        <p class="font-bold text-slate-800 pt-1">📋 자동 인식 시트</p>
-        <p>• <strong>1. 공통 자율활동★</strong>: 공통 자율활동 문구 모음에 자동 표시</p>
-        <p>• <strong>학급 임원</strong>: 학년·반별 학급 임원 임기 안내에 자동 표시</p>
-        <p>• <strong>부서별 활동 시트</strong> (역사대화, 인공지능 체험행사, 인문과 과학 콜라보 등): 학생별·영역별 자동 분류</p>
+      <div class="mt-4 space-y-3 text-xs text-slate-600">
+        <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-slate-700 space-y-1">
+          <p class="font-bold text-indigo-900">📌 자동 연동 방식 안내</p>
+          <p>깃허브 저장소 같은 폴더에 있는 <strong><code>data.xlsx</code></strong> 파일을 자동으로 불러옵니다. 이후 내용이 바뀌면 <strong><code>data.xlsx</code> 파일만 깃허브에 덮어쓰기</strong> 하시면 즉시 반영됩니다.</p>
+        </div>
+
+        <button id="reloadRepoExcelBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition">
+          깃허브 data.xlsx 최신본 다시 불러오기
+        </button>
+
+        <div class="pt-2 border-t border-slate-200">
+          <p class="font-semibold text-slate-700 mb-1.5">내 컴퓨터 엑셀 파일로 미리보기 (임시 확인용)</p>
+          <input
+            type="file"
+            id="excelFileInput"
+            accept=".xlsx, .xls"
+            class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 border border-slate-200 rounded-xl p-1.5"
+          />
+          <div id="uploadStatus" class="text-xs text-slate-600 mt-1.5"></div>
+          <div id="adminActionButtons" class="hidden pt-2 flex flex-col gap-2">
+            <button id="applyLocalBtn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs transition">
+              선택한 파일 화면에 임시 적용하기
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toastArea" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Fallback JSON Data (data.xlsx 로드 실패 시 예비용) -->
+  <script id="embedded-data" type="application/json">{"updatedAt":"2026-12-04","commonActivities":[],"classOfficers":[],"records":[]}</script>
 
   <script>
-    // ==========================================
-    // 1. 설정 (비밀번호 및 엑셀 파일 경로)
-    // ==========================================
-    const STAFF_PASSWORD = "2026"; // 필요시 4자리 비밀번호 변경
+    // --- 1. State & Data Initialization ---
+    const PASSWORD = "2026";
     const EXCEL_FILE_URL = "./data.xlsx";
 
-    // 전역 상태
-    let appData = {
-      updatedAt: "",
-      commonActivities: [],
-      classOfficers: [],
-      records: []
-    };
-    let currentGrade = 1;
-    let currentClass = 1;
-    let currentMode = "student"; // 'student' | 'domain'
-    let currentDomain = "ALL";
-    let searchQuery = "";
+    let appData = JSON.parse(document.getElementById("embedded-data").textContent);
+    let parsedNewData = null;
+    let isInitialized = false;
 
-    // ==========================================
-    // 2. 유틸리티 함수
-    // ==========================================
-    function showToast(msg) {
-      const area = document.getElementById("toastArea");
-      const el = document.createElement("div");
-      el.className = "copy-toast bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg border border-slate-700";
-      el.textContent = msg;
-      area.appendChild(el);
-      setTimeout(() => el.remove(), 1900);
+    let state = {
+      grade: 1,
+      classNum: 1,
+      mode: "student", // 'student' | 'domain'
+      domainFilter: "ALL",
+      searchQuery: "",
+      commonOpen: false, // 기본 숨김 상태로 시작하여 공간 극대화
+      selectedStudentKey: "ALL" // 'ALL' 또는 '번호_이름'
+    };
+
+    // --- 2. Authentication ---
+    const authScreen = document.getElementById("authScreen");
+    const mainApp = document.getElementById("mainApp");
+    const authForm = document.getElementById("authForm");
+    const pwInput = document.getElementById("pwInput");
+    const pwError = document.getElementById("pwError");
+
+    function unlockApp() {
+      sessionStorage.setItem("hwahong_2026_auth", "true");
+      authScreen.classList.add("hidden");
+      mainApp.classList.remove("hidden");
+      initApp();
     }
 
-    async function copyText(text, label = "문구") {
-      if (!text || !text.trim()) {
-        showToast("복사할 내용이 없습니다.");
-        return;
+    if (sessionStorage.getItem("hwahong_2026_auth") === "true") {
+      unlockApp();
+    }
+
+    authForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (pwInput.value.trim() === PASSWORD) {
+        pwError.classList.add("hidden");
+        unlockApp();
+      } else {
+        pwError.classList.remove("hidden");
+        pwInput.value = "";
+        pwInput.focus();
       }
+    });
+
+    // --- 3. Toast & Copy Helper ---
+    function showToast(message) {
+      const toastArea = document.getElementById("toastArea");
+      const el = document.createElement("div");
+      el.className = "copy-toast bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-lg flex items-center gap-2";
+      el.innerHTML = `<span class="text-emerald-400">✓</span> <span>${message}</span>`;
+      toastArea.appendChild(el);
+      setTimeout(() => el.remove(), 1850);
+    }
+
+    async function copyText(text, label = "문구가 복사되었습니다.") {
+      if (!text) return;
       try {
-        await navigator.clipboard.writeText(text.trim());
-        showToast(`✅ ${label}가 클립보드에 복사되었습니다.`);
-      } catch (e) {
+        await navigator.clipboard.writeText(text);
+        showToast(label);
+      } catch (err) {
         const ta = document.createElement("textarea");
-        ta.value = text.trim();
+        ta.value = text;
         document.body.appendChild(ta);
         ta.select();
         document.execCommand("copy");
         document.body.removeChild(ta);
-        showToast(`✅ ${label}가 클립보드에 복사되었습니다.`);
+        showToast(label);
       }
     }
 
-    function getByteLength(str) {
-      if (!str) return 0;
-      let bytes = 0;
-      for (let i = 0; i < str.length; i++) {
-        const code = str.charCodeAt(i);
-        if (code <= 0x7f) bytes += 1;
-        else if (code <= 0x7ff) bytes += 2;
-        else bytes += 3; // NEIS 기준 한글 3바이트
-      }
-      return bytes;
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
     }
 
-    function getDefaultOfficerText(grade) {
-      if (Number(grade) === 3) {
-        return "1학기 학급자치회 회장(2026.03.01.-2026.08.17.), \n2학기: 정시전형 대입자료 생성 시 - 2학기 학급자치회 회장(2026.08.18.-2026.11.30.)\n졸업 시 - 2학기 학급자치회 회장(2026.08.18.-2027.01.07.)";
-      }
-      return "1학기 학급자치회 회장(2026.03.01.-2026.08.17.), 2학기 학급자치회 부회장(2026.08.18.-2027.02.28.)";
-    }
-
-    function formatExcelDate(val) {
-      if (!val) return "";
-      if (val instanceof Date && !isNaN(val)) {
-        const y = val.getFullYear();
-        const m = String(val.getMonth() + 1).padStart(2, "0");
-        const d = String(val.getDate()).padStart(2, "0");
-        return `${y}-${m}-${d}`;
-      }
-      if (typeof val === "number" && val > 30000 && val < 60000) {
-        const dateObj = new Date(Math.round((val - 25569) * 86400 * 1000));
-        const y = dateObj.getUTCFullYear();
-        const m = String(dateObj.getUTCMonth() + 1).padStart(2, "0");
-        const d = String(dateObj.getUTCDate()).padStart(2, "0");
-        return `${y}-${m}-${d}`;
-      }
-      return String(val).trim();
-    }
-
-    // ==========================================
-    // 3. 화홍고 취합 엑셀 파일 전용 파싱 로직
-    // ==========================================
-    function parseWorkbook(workbook) {
-      const parsed = {
-        updatedAt: "",
-        commonActivities: [],
-        classOfficers: [],
-        records: []
-      };
-
-      const skipSheetKeywords = ["통합데이터", "창체일정", "부서별 활동 모음"];
-
-      workbook.SheetNames.forEach(rawSheetName => {
-        const sheetName = rawSheetName.trim();
-        if (skipSheetKeywords.some(k => sheetName.includes(k))) return;
-
-        const sheet = workbook.Sheets[rawSheetName];
-        // 2차원 배열로 읽기 (셀 위치 정확 매핑)
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-        if (!rows || rows.length < 4) return;
-
-        // 1) '1. 공통 자율활동★' 시트 파싱
-        if (sheetName.includes("공통 자율활동")) {
-          // 헤더 행('날짜' 또는 '활동세부내용'이 있는 행) 찾기
-          let headerIdx = rows.findIndex(r =>
-            r.some(cell => String(cell).includes("활동세부내용") || String(cell).includes("공통문구"))
-          );
-          if (headerIdx === -1) headerIdx = 2;
-
-          for (let i = headerIdx + 1; i < rows.length; i++) {
-            const r = rows[i];
-            if (!r) continue;
-            const date = formatExcelDate(r[0]);
-            const time = String(r[1] || "").trim();
-            const title = String(r[2] || "").replace(/\n/g, " ").trim();
-            const dept = String(r[3] || "").trim();
-            const text = String(r[4] || "").trim();
-
-            if (title && text) {
-              parsed.commonActivities.push({ date, time, title, dept, text });
-            }
-          }
-          return;
-        }
-
-        // 2) '학급 임원' 시트 파싱
-        if (sheetName === "학급 임원" || sheetName.includes("학급 임원")) {
-          let headerIdx = rows.findIndex(r =>
-            String(r[0]).trim() === "학년" && String(r[1]).trim() === "반"
-          );
-          if (headerIdx === -1) headerIdx = 5;
-
-          for (let i = headerIdx + 1; i < rows.length; i++) {
-            const r = rows[i];
-            if (!r) continue;
-            const grade = parseInt(r[0], 10);
-            const classNum = parseInt(r[1], 10);
-            const text = String(r[5] || r[4] || "").trim();
-            if (!isNaN(grade) && !isNaN(classNum) && text) {
-              parsed.classOfficers.push({ grade, classNum, text });
-            }
-          }
-          return;
-        }
-
-        // 3) 각 부서별 활동 시트 파싱
-        // 헤더 행('학년', '반', '번호', '이름') 위치 자동 탐색 (기본 5번 인덱스 = 6행)
-        let headerIdx = rows.findIndex(r =>
-          String(r[0]).trim() === "학년" &&
-          String(r[1]).trim() === "반" &&
-          (String(r[3]).trim() === "이름" || String(r[3]).trim() === "성명")
-        );
-        if (headerIdx === -1) return;
-
-        // 상단 메타 정보 추출 (1행 제목, 2행 날짜, 3~4행 영역)
-        const sheetTitle = String(rows[0]?.[0] || sheetName).trim();
-        const sheetDate = formatExcelDate(rows[1]?.[5] || "");
-        const metaDomainRaw = `${rows[2]?.[5] || ""} ${rows[3]?.[6] || ""}`;
-
-        let defaultDomain = "자율";
-        if (metaDomainRaw.includes("진로")) defaultDomain = "진로";
-        else if (metaDomainRaw.includes("동아리")) defaultDomain = "동아리";
-
-        for (let i = headerIdx + 1; i < rows.length; i++) {
+    // --- 4. Shared Excel Workbook Parser ---
+    function parseExcelWorkbook(workbook, updatedLabel) {
+      // 1. Parse '1. 공통 자율활동★'
+      const commonActivities = [];
+      const commonSheetName = workbook.SheetNames.find(n => n.includes("공통 자율활동"));
+      if (commonSheetName) {
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[commonSheetName], { header: 1, defval: "" });
+        for (let i = 3; i < rows.length; i++) {
           const r = rows[i];
-          if (!r) continue;
+          let dateVal = String(r[0] || "").trim();
+          if (typeof r[0] === "number") {
+            const d = XLSX.SSF.parse_date_code(r[0]);
+            if (d) dateVal = `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+          }
+          const timeVal = String(r[1] || "").replace(/\n/g, " ").trim();
+          const titleVal = String(r[2] || "").replace(/\n/g, " ").trim();
+          const deptVal = String(r[3] || "").trim();
+          const textVal = String(r[4] || "").trim();
+          if (titleVal && textVal) {
+            commonActivities.push({ date: dateVal, time: timeVal, title: titleVal, dept: deptVal, text: textVal });
+          }
+        }
+      }
 
-          const grade = parseInt(r[0], 10);
-          const classNum = parseInt(r[1], 10);
-          const number = parseInt(r[2], 10);
-          const name = String(r[3] || "").trim();
-          const activityCol = String(r[4] || "").trim();
-          const content = String(r[5] || "").trim();
-          const rowDomainCol = String(r[6] || "").trim();
+      // 2. Parse activity sheets
+      const skipKeywords = ["통합데이터", "창체일정", "공통 자율활동", "부서별 활동 모음"];
+      const records = [];
+      const classOfficers = [];
 
-          if (isNaN(grade) || isNaN(classNum) || !name || !content) continue;
+      workbook.SheetNames.forEach(sheetName => {
+        if (skipKeywords.some(k => sheetName.includes(k))) return;
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: "" });
+        if (rows.length < 7) return;
 
-          let domain = defaultDomain;
-          if (rowDomainCol.includes("진로")) domain = "진로";
-          else if (rowDomainCol.includes("동아리")) domain = "동아리";
-          else if (rowDomainCol.includes("자율")) domain = "자율";
+        const metaDate = String(rows[1]?.[5] || "").trim();
+        const metaDomainRaw = String(rows[3]?.[6] || "자율").trim();
+        let domain = "자율";
+        if (metaDomainRaw.includes("진로")) domain = "진로";
+        else if (metaDomainRaw.includes("동아리")) domain = "동아리";
 
-          parsed.records.push({
-            grade,
-            classNum,
-            number: isNaN(number) ? 0 : number,
-            name,
-            activity: activityCol || sheetTitle,
-            domain,
-            date: sheetDate,
-            content,
-            sheet: sheetName
+        const cleanSheetTitle = sheetName.trim();
+
+        for (let i = 6; i < rows.length; i++) {
+          const r = rows[i];
+          const gInt = parseInt(r[0], 10);
+          const cInt = parseInt(r[1], 10);
+          const nInt = parseInt(r[2], 10) || 0;
+          const nameStr = String(r[3] || "").trim();
+          let actStr = String(r[4] || "").trim() || cleanSheetTitle;
+          const contentStr = String(r[5] || "").trim();
+
+          if (!contentStr || isNaN(gInt) || isNaN(cInt)) continue;
+
+          if (sheetName.includes("학급 임원")) {
+            classOfficers.push({ grade: gInt, classNum: cInt, text: contentStr });
+            continue;
+          }
+
+          if (sheetName.includes("인공지능 체험행사(10.21.)")) actStr = "인공지능 체험행사(10.21.)";
+          if (sheetName.includes("인공지능 체험행사(10.28.)")) actStr = "인공지능 체험행사(10.28.)";
+
+          records.push({
+            grade: gInt,
+            classNum: cInt,
+            number: nInt,
+            name: nameStr,
+            activity: actStr,
+            domain: domain,
+            date: metaDate,
+            content: contentStr,
+            sheet: cleanSheetTitle
           });
         }
       });
 
-      return parsed;
+      return {
+        updatedAt: updatedLabel,
+        commonActivities,
+        classOfficers,
+        records
+      };
     }
 
-    async function loadExcelFromRepo(isManual = false) {
+    function populateClasses(grade) {
+      const classSelect = document.getElementById("classSelect");
+      const classes = new Set();
+      appData.records.forEach(r => { if (r.grade === grade && r.classNum > 0) classes.add(r.classNum); });
+      appData.classOfficers.forEach(o => { if (o.grade === grade && o.classNum > 0) classes.add(o.classNum); });
+      const sorted = Array.from(classes).sort((a, b) => a - b);
+      const list = sorted.length > 0 ? sorted : [1,2,3,4,5,6,7,8,9,10,11,12];
+
+      classSelect.innerHTML = list.map(c => `<option value="${c}">${c}반</option>`).join("");
+      if (!list.includes(state.classNum)) {
+        state.classNum = list[0];
+      }
+      classSelect.value = state.classNum;
+    }
+
+    async function loadRepoExcel(isManual = false) {
       const badge = document.getElementById("updatedBadge");
       try {
         const res = await fetch(`${EXCEL_FILE_URL}?t=${Date.now()}`);
-        if (!res.ok) throw new Error("data.xlsx 파일을 찾을 수 없습니다.");
+        if (!res.ok) throw new Error("data.xlsx 로드 실패");
 
         const lastModified = res.headers.get("Last-Modified");
-        const arrayBuffer = await res.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer, { type: "array" });
-        const parsed = parseWorkbook(workbook);
-
-        if (!parsed.classOfficers.length) {
-          for (let g = 1; g <= 3; g++) {
-            for (let c = 1; c <= 12; c++) {
-              parsed.classOfficers.push({ grade: g, classNum: c, text: getDefaultOfficerText(g) });
-            }
-          }
-        }
+        const buffer = await res.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array" });
 
         const dateStr = lastModified
           ? new Date(lastModified).toLocaleDateString("ko-KR") + " 엑셀 반영"
-          : "깃허브 data.xlsx 연동됨";
-        parsed.updatedAt = `${dateStr} (총 ${parsed.records.length}건)`;
+          : "data.xlsx 연동";
 
-        appData = parsed;
-        badge.textContent = `● ${appData.updatedAt}`;
-        badge.className = "text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200";
-        renderAll();
-        if (isManual) showToast(`✅ 최신 data.xlsx (${parsed.records.length}건)를 불러왔습니다.`);
+        appData = parseExcelWorkbook(workbook, `${dateStr} (${workbook.SheetNames.length}시트)`);
+        badge.textContent = `● ${dateStr} (${appData.records.length}건)`;
+        badge.className = "hidden lg:inline-block text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-1 rounded border border-emerald-200";
+
+        populateClasses(state.grade);
+        render();
+        if (isManual) showToast(`최신 data.xlsx (${appData.records.length}건)를 불러왔습니다.`);
       } catch (err) {
-        console.error("엑셀 로드 오류:", err);
-        badge.textContent = "⚠️ data.xlsx 불러오기 실패";
-        badge.className = "text-xs px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 font-medium border border-rose-200";
-        renderAll();
-        if (isManual) showToast("⚠️ data.xlsx 파일을 불러오지 못했습니다.");
+        console.warn("data.xlsx 자동 로드 실패:", err);
+        badge.textContent = `기준: ${appData.updatedAt || "2026-12-04"}`;
+        badge.className = "hidden lg:inline-block text-[11px] text-slate-500 bg-slate-100 px-2 py-1 rounded border border-slate-200";
+        populateClasses(state.grade);
+        render();
+        if (isManual) showToast("data.xlsx 파일을 불러오지 못했습니다.");
       }
     }
 
-    // ==========================================
-    // 4. 화면 렌더링 로직
-    // ==========================================
-    function initClassOptions() {
+    // --- 5. App Initialization & Selectors ---
+    function initApp() {
+      if (isInitialized) return;
+      isInitialized = true;
+
+      const gradeSelect = document.getElementById("gradeSelect");
       const classSelect = document.getElementById("classSelect");
-      classSelect.innerHTML = "";
-      for (let i = 1; i <= 12; i++) {
-        const opt = document.createElement("option");
-        opt.value = i;
-        opt.textContent = `${i}반`;
-        classSelect.appendChild(opt);
-      }
-      classSelect.value = currentClass;
+
+      populateClasses(state.grade);
+
+      gradeSelect.addEventListener("change", () => {
+        state.grade = parseInt(gradeSelect.value, 10);
+        state.selectedStudentKey = "ALL";
+        populateClasses(state.grade);
+        render();
+      });
+
+      classSelect.addEventListener("change", () => {
+        state.classNum = parseInt(classSelect.value, 10);
+        state.selectedStudentKey = "ALL";
+        render();
+      });
+
+      // Search input
+      const searchInput = document.getElementById("searchInput");
+      const clearSearchBtn = document.getElementById("clearSearchBtn");
+      searchInput.addEventListener("input", () => {
+        state.searchQuery = searchInput.value.trim();
+        clearSearchBtn.classList.toggle("hidden", state.searchQuery === "");
+        render();
+      });
+      clearSearchBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        state.searchQuery = "";
+        clearSearchBtn.classList.add("hidden");
+        render();
+      });
+
+      // Mode switch buttons
+      const modeStudentBtn = document.getElementById("modeStudentBtn");
+      const modeDomainBtn = document.getElementById("modeDomainBtn");
+      const domainFilterBar = document.getElementById("domainFilterBar");
+
+      modeStudentBtn.addEventListener("click", () => {
+        state.mode = "student";
+        modeStudentBtn.className = "px-3 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-700 shadow-2xs";
+        modeDomainBtn.className = "px-3 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900";
+        domainFilterBar.classList.add("hidden");
+        render();
+      });
+
+      modeDomainBtn.addEventListener("click", () => {
+        state.mode = "domain";
+        state.selectedStudentKey = "ALL";
+        modeDomainBtn.className = "px-3 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-700 shadow-2xs";
+        modeStudentBtn.className = "px-3 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900";
+        domainFilterBar.classList.remove("hidden");
+        render();
+      });
+
+      // Domain filter chips
+      document.querySelectorAll(".domain-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.domainFilter = btn.dataset.domain;
+          document.querySelectorAll(".domain-chip").forEach(b => {
+            b.className = "domain-chip px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+          });
+          btn.className = "domain-chip px-2.5 py-1 rounded text-xs font-bold bg-indigo-600 text-white";
+          render();
+        });
+      });
+
+      // Common panel toggle
+      const toggleCommonBtn = document.getElementById("toggleCommonBtn");
+      const commonPanel = document.getElementById("commonPanel");
+      const commonToggleIcon = document.getElementById("commonToggleIcon");
+      toggleCommonBtn.addEventListener("click", () => {
+        state.commonOpen = !state.commonOpen;
+        commonPanel.classList.toggle("hidden", !state.commonOpen);
+        commonToggleIcon.textContent = state.commonOpen ? "숨기기 ▲" : "펼치기 ▼";
+      });
+
+      // Show all students button
+      document.getElementById("showAllRightBtn").addEventListener("click", () => {
+        state.selectedStudentKey = "ALL";
+        render();
+      });
+
+      // 깃허브 data.xlsx 자동 불러오기 실행
+      loadRepoExcel(false);
+    }
+
+    // --- 6. Rendering Logic ---
+    function getDomainBadgeClass(domain) {
+      if (domain === "진로") return "bg-emerald-50 text-emerald-700 border-emerald-300";
+      if (domain === "동아리") return "bg-purple-50 text-purple-700 border-purple-300";
+      return "bg-sky-50 text-sky-700 border-sky-300";
     }
 
     function renderCommonSection() {
-      document.getElementById("commonHeaderTitle").textContent = `${currentGrade}학년 ${currentClass}반 공통 자율활동 및 학급 임원 안내`;
-      document.getElementById("officerClassLabel").textContent = `${currentGrade}학년 ${currentClass}반`;
+      const { grade, classNum } = state;
+      document.getElementById("commonHeaderTitle").textContent = `${grade}학년 ${classNum}반 공통 자율 · 학급 임원`;
+      document.getElementById("officerClassLabel").textContent = `${grade}학년 ${classNum}반`;
 
-      const officerObj = appData.classOfficers.find(
-        o => Number(o.grade) === currentGrade && Number(o.classNum) === currentClass
-      );
-      const officerStr = officerObj ? officerObj.text : getDefaultOfficerText(currentGrade);
-      document.getElementById("officerText").textContent = officerStr;
+      const officerObj = appData.classOfficers.find(o => o.grade === grade && o.classNum === classNum);
+      const officerText = officerObj ? officerObj.text : "등록된 학급 임원 임기 안내가 없습니다.";
+      document.getElementById("officerText").textContent = officerText;
+      document.getElementById("copyOfficerBtn").onclick = () => copyText(officerText, "학급 임원 임기 문구가 복사되었습니다.");
 
       const commonList = document.getElementById("commonList");
-      commonList.innerHTML = "";
-
-      const validCommons = appData.commonActivities.filter(c => c.text && c.text.trim().length > 0);
-      if (!validCommons.length) {
-        commonList.innerHTML = `<p class="text-xs text-slate-400 col-span-2">등록된 공통 자율활동 문구가 없습니다.</p>`;
+      const validCommons = appData.commonActivities.filter(c => c.text && c.text.trim() !== "");
+      if (validCommons.length === 0) {
+        commonList.innerHTML = `<p class="p-3 text-xs text-slate-400">등록된 공통 자율활동 문구가 없습니다.</p>`;
         return;
       }
 
-      validCommons.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "border border-slate-200 rounded-xl p-3.5 bg-slate-50/60 hover:bg-indigo-50/40 hover:border-indigo-200 transition cursor-pointer group flex flex-col justify-between gap-2";
-        card.onclick = () => copyText(item.text, `[${item.title}] 문구`);
+      commonList.innerHTML = validCommons.map((item, idx) => `
+        <div class="p-2.5 hover:bg-slate-50 transition">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.title)}</span>
+            <button
+              onclick="copyCommonItem(${idx})"
+              class="shrink-0 px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 text-[11px] font-semibold transition"
+            >
+              복사
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-600 leading-snug whitespace-pre-line">${escapeHtml(item.text)}</p>
+        </div>
+      `).join("");
 
-        card.innerHTML = `
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-xs font-bold text-slate-800">${item.title}</span>
-              <span class="text-[11px] px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500 shrink-0">${item.dept || "공통"}</span>
-            </div>
-            <p class="text-xs text-slate-600 leading-relaxed line-clamp-3 group-hover:text-slate-900">${item.text}</p>
-          </div>
-          <div class="flex items-center justify-between pt-1 border-t border-slate-200/60 text-[11px] text-slate-400">
-            <span>${item.date} ${item.time ? `(${item.time})` : ""} · ${getByteLength(item.text)} Byte</span>
-            <span class="text-indigo-600 font-semibold group-hover:underline">클릭하여 복사</span>
-          </div>
-        `;
-        commonList.appendChild(card);
+      window.copyCommonItem = (idx) => {
+        const target = validCommons[idx];
+        if (target) copyText(target.text, `'${target.title}' 문구가 복사되었습니다.`);
+      };
+    }
+
+    function renderLeftNav(records) {
+      const leftNavList = document.getElementById("leftNavList");
+      const leftListTitle = document.getElementById("leftListTitle");
+
+      // Group by student
+      const groups = new Map();
+      records.forEach(rec => {
+        const key = `${String(rec.number).padStart(2, "0")}_${rec.name}`;
+        if (!groups.has(key)) {
+          groups.set(key, { key, number: rec.number, name: rec.name, count: 0, domains: new Set() });
+        }
+        const g = groups.get(key);
+        g.count += 1;
+        g.domains.add(rec.domain);
       });
-    }
 
-    function getDomainBadgeClass(domain) {
-      if (domain === "진로") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-      if (domain === "동아리") return "bg-purple-50 text-purple-700 border-purple-200";
-      return "bg-indigo-50 text-indigo-700 border-indigo-200";
-    }
+      const sortedStudents = Array.from(groups.values()).sort((a, b) => a.number - b.number);
+      leftListTitle.textContent = state.mode === "student" ? "학생 빠른 선택 (좌측 클릭)" : "조회된 학생 목록";
 
-    function renderResults() {
-      const container = document.getElementById("resultsContainer");
-      container.innerHTML = "";
-
-      document.getElementById("selectedClassTitle").textContent = `${currentGrade}학년 ${currentClass}반`;
-
-      let filtered = appData.records.filter(
-        r => Number(r.grade) === currentGrade && Number(r.classNum) === currentClass
-      );
-
-      if (currentMode === "domain" && currentDomain !== "ALL") {
-        filtered = filtered.filter(r => r.domain === currentDomain);
+      if (sortedStudents.length === 0) {
+        leftNavList.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">해당 조건의 학생이 없습니다.</div>`;
+        return;
       }
+
+      const allActive = state.selectedStudentKey === "ALL";
+      const allRowHtml = `
+        <button
+          onclick="selectStudent('ALL')"
+          class="w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${allActive ? 'bg-indigo-50 text-indigo-800 font-bold border-l-4 border-indigo-600' : 'hover:bg-slate-50 text-slate-700 font-semibold'}"
+        >
+          <span>📋 전체 학생 모두 보기</span>
+          <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">${sortedStudents.length}명</span>
+        </button>
+      `;
+
+      const studentRowsHtml = sortedStudents.map(st => {
+        const isSelected = state.selectedStudentKey === st.key;
+        const domainDots = ["자율", "진로", "동아리"].map(d => {
+          const has = st.domains.has(d);
+          const color = d === "자율" ? "bg-sky-500" : d === "진로" ? "bg-emerald-500" : "bg-purple-500";
+          return `<span class="w-1.5 h-1.5 rounded-full ${has ? color : 'bg-slate-200'}" title="${d}"></span>`;
+        }).join("");
+
+        return `
+          <button
+            onclick="selectStudent('${escapeHtml(st.key)}')"
+            class="w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${isSelected ? 'bg-indigo-50 text-indigo-900 font-bold border-l-4 border-indigo-600' : 'hover:bg-slate-50 text-slate-700'}"
+          >
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 text-right font-mono text-[11px] text-slate-500 shrink-0">${st.number}번</span>
+              <span class="truncate font-semibold">${escapeHtml(st.name)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1" title="자율·진로·동아리 기록 여부">${domainDots}</div>
+              <span class="text-[11px] font-semibold px-1.5 py-0.2 rounded ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                ${st.count}건
+              </span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      leftNavList.innerHTML = allRowHtml + studentRowsHtml;
+    }
+
+    window.selectStudent = (key) => {
+      state.selectedStudentKey = key;
+      render();
+      document.getElementById("resultsContainer").scrollTop = 0;
+    };
+
+    function render() {
+      renderCommonSection();
+
+      const { grade, classNum, mode, domainFilter, searchQuery, selectedStudentKey } = state;
+      document.getElementById("selectedClassTitle").textContent = `${grade}학년 ${classNum}반`;
+
+      let classRecords = appData.records.filter(r => r.grade === grade && r.classNum === classNum);
 
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
-        filtered = filtered.filter(
-          r =>
-            r.name.toLowerCase().includes(q) ||
-            r.activity.toLowerCase().includes(q) ||
-            r.content.toLowerCase().includes(q)
+        classRecords = classRecords.filter(r =>
+          (r.name && r.name.toLowerCase().includes(q)) ||
+          (r.activity && r.activity.toLowerCase().includes(q)) ||
+          (r.content && r.content.toLowerCase().includes(q))
         );
       }
 
-      filtered.sort((a, b) => a.number - b.number);
+      if (mode === "domain" && domainFilter !== "ALL") {
+        classRecords = classRecords.filter(r => r.domain === domainFilter);
+      }
 
-      const uniqueStudents = new Set(filtered.map(r => `${r.number}_${r.name}`));
-      document.getElementById("recordCount").textContent = filtered.length;
+      classRecords.sort((a, b) => a.number - b.number);
+
+      document.getElementById("recordCount").textContent = classRecords.length;
+      const uniqueStudents = new Set(classRecords.map(r => `${r.number}_${r.name}`));
       document.getElementById("studentCount").textContent = uniqueStudents.size;
 
-      if (!filtered.length) {
+      // Render Left Navigation
+      renderLeftNav(classRecords);
+
+      // Filter Right View if a specific student is selected
+      let displayRecords = classRecords;
+      const showAllBtn = document.getElementById("showAllRightBtn");
+      const rightSubtitle = document.getElementById("rightSubtitle");
+
+      if (selectedStudentKey !== "ALL") {
+        displayRecords = classRecords.filter(r => `${String(r.number).padStart(2, "0")}_${r.name}` === selectedStudentKey);
+        showAllBtn.classList.remove("hidden");
+        const parts = selectedStudentKey.split("_");
+        rightSubtitle.textContent = `· ${parseInt(parts[0], 10)}번 ${parts[1]} 학생 특기사항 (${displayRecords.length}건)`;
+      } else {
+        showAllBtn.classList.add("hidden");
+        rightSubtitle.textContent = mode === "student" ? "· 전체 학생 특기사항 (엑셀 표 보기)" : `· 영역별 모아보기 (${domainFilter === "ALL" ? "전체 영역" : domainFilter + "활동"})`;
+      }
+
+      const container = document.getElementById("resultsContainer");
+
+      if (displayRecords.length === 0) {
         container.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-2">
-            <p class="text-sm font-semibold text-slate-600">해당 학급에 조회된 부서별 특기사항 기록이 없습니다.</p>
-            <p class="text-xs text-slate-400">다른 학년/반을 선택하거나 상단 공통 자율활동 문구를 확인해 보세요.</p>
+          <div class="bg-white border border-slate-300 p-10 text-center">
+            <p class="text-slate-500 font-semibold text-xs">해당 조건에 조회된 창체 특기사항 기록이 없습니다.</p>
           </div>
         `;
         return;
       }
 
-      if (currentMode === "student") {
-        const studentMap = new Map();
-        filtered.forEach(r => {
-          const key = `${String(r.number).padStart(2, "0")}_${r.name}`;
-          if (!studentMap.has(key)) studentMap.set(key, []);
-          studentMap.get(key).push(r);
-        });
+      window._currentRecords = displayRecords;
 
-        studentMap.forEach((items, key) => {
-          const [numStr, name] = key.split("_");
-          const card = document.createElement("div");
-          card.className = "bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden";
-
-          const combinedAll = items.map(i => i.content).join(" ");
-          const header = document.createElement("div");
-          header.className = "px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2";
-          header.innerHTML = `
-            <div class="flex items-center gap-2.5">
-              <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-white text-xs font-bold">${parseInt(numStr, 10)}번</span>
-              <span class="font-bold text-slate-900 text-base">${name}</span>
-              <span class="text-xs text-slate-500">활동 ${items.length}건</span>
-            </div>
-            <button class="copy-all-btn px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
-              전체 합쳐서 복사
-            </button>
-          `;
-          header.querySelector(".copy-all-btn").onclick = () =>
-            copyText(combinedAll, `${name} 학생 전체 특기사항`);
-
-          const body = document.createElement("div");
-          body.className = "divide-y divide-slate-100";
-
-          items.forEach(item => {
-            const row = document.createElement("div");
-            row.className = "p-5 hover:bg-indigo-50/30 transition cursor-pointer group";
-            row.onclick = () => copyText(item.content, `${name} - ${item.activity}`);
-
-            row.innerHTML = `
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold px-2 py-0.5 rounded border ${getDomainBadgeClass(item.domain)}">${item.domain}</span>
-                  <span class="font-bold text-sm text-slate-800">${item.activity}</span>
-                  ${item.date ? `<span class="text-xs text-slate-400">(${item.date})</span>` : ""}
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs text-slate-400">${item.content.length}자 / ${getByteLength(item.content)} Byte</span>
-                  <span class="text-xs font-semibold text-indigo-600 opacity-80 group-hover:opacity-100">복사</span>
-                </div>
-              </div>
-              <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${item.content}</p>
-            `;
-            body.appendChild(row);
-          });
-
-          card.appendChild(header);
-          card.appendChild(body);
-          container.appendChild(card);
-        });
+      if (mode === "student") {
+        renderDenseStudentTable(displayRecords, container);
       } else {
-        filtered.forEach(item => {
-          const card = document.createElement("div");
-          card.className = "bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:border-indigo-300 transition cursor-pointer group";
-          card.onclick = () => copyText(item.content, `${item.name} - ${item.activity}`);
-
-          card.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-slate-800 text-white text-xs font-bold">${item.number}번 ${item.name}</span>
-                <span class="text-xs font-bold px-2 py-0.5 rounded border ${getDomainBadgeClass(item.domain)}">${item.domain}</span>
-                <span class="font-bold text-sm text-slate-800">${item.activity}</span>
-                ${item.date ? `<span class="text-xs text-slate-400">(${item.date})</span>` : ""}
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs text-slate-400">${item.content.length}자 / ${getByteLength(item.content)} Byte</span>
-                <span class="text-xs font-semibold text-indigo-600 group-hover:underline">클릭하여 복사</span>
-              </div>
-            </div>
-            <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${item.content}</p>
-          `;
-          container.appendChild(card);
-        });
+        renderDenseDomainTable(displayRecords, container);
       }
     }
 
-    function renderAll() {
-      renderCommonSection();
-      renderResults();
-    }
-
-    // ==========================================
-    // 5. 이벤트 바인딩 및 초기화
-    // ==========================================
-    document.getElementById("authForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const input = document.getElementById("pwInput").value.trim();
-      if (input === STAFF_PASSWORD) {
-        sessionStorage.setItem("hwahong_auth", "true");
-        document.getElementById("authScreen").classList.add("hidden");
-        document.getElementById("mainApp").classList.remove("hidden");
-        loadExcelFromRepo();
-      } else {
-        document.getElementById("pwError").classList.remove("hidden");
-      }
-    });
-
-    document.getElementById("gradeSelect").addEventListener("change", e => {
-      currentGrade = Number(e.target.value);
-      renderAll();
-    });
-
-    document.getElementById("classSelect").addEventListener("change", e => {
-      currentClass = Number(e.target.value);
-      renderAll();
-    });
-
-    document.getElementById("searchInput").addEventListener("input", e => {
-      searchQuery = e.target.value.trim();
-      document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchQuery);
-      renderResults();
-    });
-
-    document.getElementById("clearSearchBtn").addEventListener("click", () => {
-      searchQuery = "";
-      document.getElementById("searchInput").value = "";
-      document.getElementById("clearSearchBtn").classList.add("hidden");
-      renderResults();
-    });
-
-    document.getElementById("modeStudentBtn").addEventListener("click", () => {
-      currentMode = "student";
-      document.getElementById("modeStudentBtn").className = "px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-indigo-700 shadow-xs";
-      document.getElementById("modeDomainBtn").className = "px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900";
-      document.getElementById("domainFilterBar").classList.add("hidden");
-      renderResults();
-    });
-
-    document.getElementById("modeDomainBtn").addEventListener("click", () => {
-      currentMode = "domain";
-      document.getElementById("modeDomainBtn").className = "px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-indigo-700 shadow-xs";
-      document.getElementById("modeStudentBtn").className = "px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900";
-      document.getElementById("domainFilterBar").classList.remove("hidden");
-      renderResults();
-    });
-
-    document.querySelectorAll(".domain-chip").forEach(btn => {
-      btn.addEventListener("click", () => {
-        currentDomain = btn.dataset.domain;
-        document.querySelectorAll(".domain-chip").forEach(b => {
-          b.className = "domain-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
-        });
-        btn.className = "domain-chip px-3 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white transition";
-        renderResults();
+    // 엑셀 스타일 고밀도 학생별 테이블 렌더링
+    function renderDenseStudentTable(records, container) {
+      const groups = new Map();
+      records.forEach((rec, idx) => {
+        const key = `${String(rec.number).padStart(2, "0")}_${rec.name}`;
+        if (!groups.has(key)) {
+          groups.set(key, { number: rec.number, name: rec.name, items: [] });
+        }
+        groups.get(key).items.push({ ...rec, _idx: idx });
       });
-    });
 
-    document.getElementById("toggleCommonBtn").addEventListener("click", () => {
-      const panel = document.getElementById("commonPanel");
-      const icon = document.getElementById("commonToggleIcon");
-      const isHidden = panel.classList.toggle("hidden");
-      icon.textContent = isHidden ? "펼치기 ▼" : "접기 ▲";
-    });
+      const sortedGroups = Array.from(groups.values()).sort((a, b) => a.number - b.number);
 
-    document.getElementById("copyOfficerBtn").addEventListener("click", () => {
-      const text = document.getElementById("officerText").textContent;
-      copyText(text, "학급 임원 임기 문구");
-    });
-
-    document.getElementById("reloadExcelBtn").addEventListener("click", () => {
-      loadExcelFromRepo(true);
-    });
-
-    document.getElementById("openGuideBtn").addEventListener("click", () => {
-      document.getElementById("guideModal").classList.remove("hidden");
-    });
-
-    document.getElementById("closeGuideBtn").addEventListener("click", () => {
-      document.getElementById("guideModal").classList.add("hidden");
-    });
-
-    // 초기화 실행
-    initClassOptions();
-    if (sessionStorage.getItem("hwahong_auth") === "true") {
-      document.getElementById("authScreen").classList.add("hidden");
-      document.getElementById("mainApp").classList.remove("hidden");
-      loadExcelFromRepo();
+      container.innerHTML = `
+        <div class="bg-white border border-slate-300 shadow-2xs overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-300 text-[11px] font-bold text-slate-600 uppercase">
+                <th class="py-2 px-3 border-r border-slate-300 w-24 text-center">번호/성명</th>
+                <th class="py-2 px-2.5 border-r border-slate-300 w-16 text-center">영역</th>
+                <th class="py-2 px-3 border-r border-slate-300 w-44">활동명</th>
+                <th class="py-2 px-3 border-r border-slate-300">특기사항 내용 (클릭 시 즉시 복사)</th>
+                <th class="py-2 px-2 w-16 text-center">복사</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-300 text-xs">
+              ${sortedGroups.map(student => {
+                const rowSpan = student.items.length;
+                return student.items.map((item, i) => `
+                  <tr class="hover:bg-indigo-50/30 transition align-top ${i < rowSpan - 1 ? 'border-b border-slate-200' : ''}">
+                    ${i === 0 ? `
+                      <td rowspan="${rowSpan}" class="py-2.5 px-2.5 border-r border-slate-300 bg-slate-50/70 text-center align-top">
+                        <div class="font-bold text-slate-900 text-xs">${student.number}번 ${escapeHtml(student.name)}</div>
+                        <div class="text-[10px] text-slate-500 mt-0.5">총 ${rowSpan}건</div>
+                      </td>
+                    ` : ''}
+                    <td class="py-2 px-2 border-r border-slate-200 text-center whitespace-nowrap">
+                      <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(item.domain)}">
+                        ${escapeHtml(item.domain)}
+                      </span>
+                    </td>
+                    <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-800 leading-snug">
+                      <div>${escapeHtml(item.activity)}</div>
+                      ${item.date ? `<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(item.date)}</div>` : ""}
+                    </td>
+                    <td
+                      onclick="copyRecordByIdx(${item._idx})"
+                      title="클릭하면 내용이 복사됩니다"
+                      class="py-2 px-3 border-r border-slate-200 text-slate-800 leading-[1.55] whitespace-pre-line cursor-pointer hover:bg-indigo-50/70 transition"
+                    >${escapeHtml(item.content)}</td>
+                    <td class="py-2 px-2 text-center whitespace-nowrap">
+                      <button
+                        onclick="copyRecordByIdx(${item._idx})"
+                        class="px-2 py-1 rounded bg-slate-100 hover:bg-indigo-600 text-slate-700 hover:text-white border border-slate-300 hover:border-indigo-600 text-[11px] font-semibold transition"
+                      >
+                        복사
+                      </button>
+                    </td>
+                  </tr>
+                `).join("");
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
+
+    // 엑셀 스타일 고밀도 영역별 테이블 렌더링
+    function renderDenseDomainTable(records, container) {
+      const domainOrder = ["자율", "진로", "동아리"];
+      const domainsToShow = state.domainFilter === "ALL" ? domainOrder : [state.domainFilter];
+
+      container.innerHTML = domainsToShow.map(domain => {
+        const items = records
+          .map((r, idx) => ({ ...r, _idx: idx }))
+          .filter(r => r.domain === domain);
+
+        if (items.length === 0 && state.domainFilter === "ALL") return "";
+
+        return `
+          <div class="bg-white border border-slate-300 shadow-2xs overflow-x-auto">
+            <div class="px-3 py-2 bg-slate-100 border-b border-slate-300 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(domain)}">${domain}활동</span>
+                <span class="font-bold text-slate-900 text-xs">${domain}활동 특기사항</span>
+              </div>
+              <span class="text-[11px] font-semibold text-slate-600">${items.length}건</span>
+            </div>
+
+            ${items.length === 0 ? `
+              <div class="p-6 text-center text-xs text-slate-400">해당 영역에 기록된 활동이 없습니다.</div>
+            ` : `
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-300 text-[11px] font-bold text-slate-600">
+                    <th class="py-1.5 px-2.5 border-r border-slate-200 w-24 text-center">번호/성명</th>
+                    <th class="py-1.5 px-3 border-r border-slate-200 w-44">활동명</th>
+                    <th class="py-1.5 px-3 border-r border-slate-200">특기사항 내용 (클릭 시 즉시 복사)</th>
+                    <th class="py-1.5 px-2 w-16 text-center">복사</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-xs">
+                  ${items.map(item => `
+                    <tr class="hover:bg-indigo-50/30 transition align-top">
+                      <td class="py-2 px-2.5 border-r border-slate-200 font-bold text-slate-800 text-center whitespace-nowrap bg-slate-50/50">
+                        ${item.number}번 ${escapeHtml(item.name)}
+                      </td>
+                      <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-800 leading-snug">
+                        <div>${escapeHtml(item.activity)}</div>
+                        ${item.date ? `<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(item.date)}</div>` : ""}
+                      </td>
+                      <td
+                        onclick="copyRecordByIdx(${item._idx})"
+                        title="클릭하면 내용이 복사됩니다"
+                        class="py-2 px-3 border-r border-slate-200 text-slate-800 leading-[1.55] whitespace-pre-line cursor-pointer hover:bg-indigo-50/70 transition"
+                      >${escapeHtml(item.content)}</td>
+                      <td class="py-2 px-2 text-center whitespace-nowrap">
+                        <button
+                          onclick="copyRecordByIdx(${item._idx})"
+                          class="px-2 py-1 rounded bg-slate-100 hover:bg-indigo-600 text-slate-700 hover:text-white border border-slate-300 hover:border-indigo-600 text-[11px] font-semibold transition"
+                        >
+                          복사
+                        </button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            `}
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.copyRecordByIdx = (idx) => {
+      const rec = window._currentRecords && window._currentRecords[idx];
+      if (rec) {
+        copyText(rec.content, `${rec.number}번 ${rec.name} (${rec.activity}) 문구가 복사되었습니다.`);
+      }
+    };
+
+    // --- 7. Admin Modal Controls ---
+    const adminModal = document.getElementById("adminModal");
+    document.getElementById("openAdminBtn").addEventListener("click", () => adminModal.classList.remove("hidden"));
+    document.getElementById("closeAdminBtn").addEventListener("click", () => adminModal.classList.add("hidden"));
+
+    document.getElementById("reloadRepoExcelBtn").addEventListener("click", () => {
+      loadRepoExcel(true);
+      adminModal.classList.add("hidden");
+    });
+
+    document.getElementById("excelFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById("uploadStatus");
+      statusEl.textContent = "엑셀 파일을 분석하는 중입니다...";
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array" });
+
+        const today = new Date();
+        const dateLabel = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")} 미리보기`;
+
+        parsedNewData = parseExcelWorkbook(workbook, dateLabel);
+
+        statusEl.innerHTML = `<span class="text-emerald-700 font-bold">✓ 분석 완료!</span> 학생 기록 <strong>${parsedNewData.records.length}건</strong>, 공통 자율활동 <strong>${parsedNewData.commonActivities.length}건</strong>을 불러왔습니다.`;
+        document.getElementById("adminActionButtons").classList.remove("hidden");
+      } catch (err) {
+        console.error(err);
+        statusEl.innerHTML = `<span class="text-rose-600 font-bold">오류가 발생했습니다:</span> 올바른 .xlsx 파일인지 확인해 주세요.`;
+      }
+    });
+
+    document.getElementById("applyLocalBtn").addEventListener("click", () => {
+      if (!parsedNewData) return;
+      appData = parsedNewData;
+      document.getElementById("updatedBadge").textContent = `기준: ${appData.updatedAt}`;
+      populateClasses(state.grade);
+      render();
+      adminModal.classList.add("hidden");
+      showToast("선택한 엑셀 데이터가 현재 화면에 임시 적용되었습니다.");
+    });
   </script>
 </body>
 </html>
