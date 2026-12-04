@@ -133,7 +133,7 @@
           <h1 class="font-bold text-slate-900 text-sm">2026 창체 특기사항</h1>
         </div>
 
-        <!-- Semester Toggle (1학기 / 2학기) -->
+        <!-- Semester Toggle (1학기 / 2학기 / 1·2학기 합본) -->
         <div class="inline-flex rounded-lg bg-indigo-50 p-0.5 border border-indigo-200">
           <button id="sem1Btn" class="px-2.5 py-1 rounded-md text-xs font-bold transition text-indigo-700 hover:bg-white/70">
             1학기
@@ -141,12 +141,15 @@
           <button id="sem2Btn" class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-indigo-600 text-white shadow-2xs">
             2학기
           </button>
+          <button id="semAllBtn" class="px-2.5 py-1 rounded-md text-xs font-bold transition text-indigo-700 hover:bg-white/70">
+            1·2학기 합본
+          </button>
         </div>
 
         <div class="h-4 w-[1px] bg-slate-300 hidden sm:block"></div>
 
         <!-- Grade & Class Selector -->
-        <div class="flex items-center gap-1.5">
+        <div id="gradeClassWrap" class="flex items-center gap-1.5">
           <select id="gradeSelect" class="px-2.5 py-1 rounded border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
             <option value="1">1학년</option>
             <option value="2">2학년</option>
@@ -177,9 +180,9 @@
           <button data-domain="동아리" class="domain-chip px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">동아리</button>
         </div>
 
-        <!-- Activity Filter Dropdown (Visible in Activity Mode) -->
+        <!-- Activity Filter Dropdown (Visible in Activity Mode - 전체 학년/반 통합) -->
         <div id="activityFilterBar" class="hidden flex items-center gap-1">
-          <select id="activitySelect" class="max-w-[210px] px-2.5 py-1 rounded border border-indigo-300 bg-indigo-50/70 text-xs font-bold text-indigo-900 focus:outline-none focus:border-indigo-500">
+          <select id="activitySelect" class="max-w-[240px] px-2.5 py-1 rounded border border-indigo-300 bg-indigo-50/70 text-xs font-bold text-indigo-900 focus:outline-none focus:border-indigo-500">
             <option value="ALL">전체 활동 보기</option>
           </select>
         </div>
@@ -338,18 +341,25 @@
       </div>
       <div class="mt-4 space-y-3 text-xs text-slate-600">
         <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-slate-700 space-y-1.5 leading-relaxed">
-          <p class="font-bold text-indigo-900">📌 깃허브 파일명 규칙 (1·2학기 구분)</p>
+          <p class="font-bold text-indigo-900">📌 깃허브 파일명 규칙 (1·2학기 구분 및 합본)</p>
           <p>• <strong>1학기 수합본:</strong> <code>data_1.xlsx</code></p>
           <p>• <strong>2학기 수합본:</strong> <code>data_2.xlsx</code> (또는 기존 <code>data.xlsx</code>)</p>
-          <p class="text-[11px] text-slate-600 pt-0.5">깃허브 저장소 같은 폴더에 위 이름으로 올려두면 상단 1학기/2학기 탭에서 자동으로 불러옵니다.</p>
+          <p class="text-[11px] text-slate-600 pt-0.5">위 두 파일을 같은 폴더에 올려두면 상단 <strong>[1·2학기 합본]</strong> 탭에서 자동으로 합쳐서 보여줍니다.</p>
         </div>
 
         <button id="reloadRepoExcelBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition">
-          현재 선택된 학기 엑셀 다시 불러오기
+          엑셀 데이터 새로고침 (1·2학기 다시 불러오기)
         </button>
 
         <div class="pt-2 border-t border-slate-200">
           <p class="font-semibold text-slate-700 mb-1.5">내 컴퓨터 엑셀 파일로 미리보기 (임시 확인용)</p>
+          <div class="flex items-center gap-2 mb-2">
+            <label class="text-[11px] font-semibold text-slate-600">적용 대상 학기:</label>
+            <select id="localTargetSemSelect" class="px-2 py-1 rounded border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800">
+              <option value="1">1학기 데이터로 적용</option>
+              <option value="2" selected>2학기 데이터로 적용</option>
+            </select>
+          </div>
           <input
             type="file"
             id="excelFileInput"
@@ -359,7 +369,7 @@
           <div id="uploadStatus" class="text-xs text-slate-600 mt-1.5"></div>
           <div id="adminActionButtons" class="hidden pt-2 flex flex-col gap-2">
             <button id="applyLocalBtn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs transition">
-              선택한 파일 현재 학기 화면에 임시 적용하기
+              선택한 파일 임시 적용하기
             </button>
           </div>
         </div>
@@ -395,7 +405,7 @@
     let isInitialized = false;
 
     let state = {
-      semester: 2,
+      semester: 2, // 1 | 2 | 'ALL'
       grade: 1,
       classNum: 1,
       mode: "student", // 'student' | 'domain' | 'activity'
@@ -405,6 +415,10 @@
       commonOpen: false,
       selectedStudentKey: "ALL"
     };
+
+    function getSemesterLabel(sem = state.semester) {
+      return sem === "ALL" ? "1·2학기 합본" : `${sem}학기`;
+    }
 
     // --- 2. Authentication ---
     const authScreen = document.getElementById("authScreen");
@@ -472,8 +486,12 @@
         .replace(/'/g, "&#039;");
     }
 
+    function makeStudentKey(rec) {
+      return `${rec.grade}_${String(rec.classNum).padStart(2, "0")}_${String(rec.number).padStart(2, "0")}_${rec.name}`;
+    }
+
     // --- 4. Shared Excel Workbook Parser (1·2학기 공용) ---
-    function parseExcelWorkbook(workbook, updatedLabel) {
+    function parseExcelWorkbook(workbook, updatedLabel, semNum) {
       const commonActivities = [];
       const commonSheetName = workbook.SheetNames.find(
         n => n.includes("공통 자율활동") || n.includes("공통자율")
@@ -497,7 +515,14 @@
           const deptVal = String(r[3] || "").trim();
           const textVal = String(r[4] || "").trim();
           if (titleVal && textVal) {
-            commonActivities.push({ date: dateVal, time: timeVal, title: titleVal, dept: deptVal, text: textVal });
+            commonActivities.push({
+              semester: semNum,
+              date: dateVal,
+              time: timeVal,
+              title: titleVal,
+              dept: deptVal,
+              text: textVal
+            });
           }
         }
       }
@@ -538,7 +563,7 @@
           if (!contentStr || isNaN(gInt) || isNaN(cInt)) continue;
 
           if (sheetName.includes("학급 임원")) {
-            classOfficers.push({ grade: gInt, classNum: cInt, text: contentStr });
+            classOfficers.push({ semester: semNum, grade: gInt, classNum: cInt, text: contentStr });
             continue;
           }
 
@@ -546,6 +571,7 @@
           if (sheetName.includes("인공지능 체험행사(10.28.)")) actStr = "인공지능 체험행사(10.28.)";
 
           records.push({
+            semester: semNum,
             grade: gInt,
             classNum: cInt,
             number: nInt,
@@ -567,6 +593,62 @@
       };
     }
 
+    async function fetchSingleSemesterData(semNum, forceReload = false) {
+      if (!forceReload && semesterCache[semNum]) {
+        return semesterCache[semNum];
+      }
+
+      const candidateUrls = SEMESTER_FILES[semNum] || [];
+      for (const fileUrl of candidateUrls) {
+        try {
+          const res = await fetch(`${fileUrl}?t=${Date.now()}`);
+          if (!res.ok) continue;
+
+          const lastModified = res.headers.get("Last-Modified");
+          const buffer = await res.arrayBuffer();
+          const workbook = XLSX.read(buffer, { type: "array" });
+
+          const dateStr = lastModified
+            ? new Date(lastModified).toLocaleDateString("ko-KR")
+            : `${semNum}학기 엑셀`;
+
+          const parsed = parseExcelWorkbook(workbook, `${semNum}학기 (${dateStr})`, semNum);
+          semesterCache[semNum] = parsed;
+          return parsed;
+        } catch (e) {
+          console.warn(`${fileUrl} 로드 실패:`, e);
+        }
+      }
+      return null;
+    }
+
+    function mergeSemesterDatasets(d1, d2) {
+      const s1 = d1 || emptyDataset();
+      const s2 = d2 || emptyDataset();
+
+      // 학급 임원 문구는 1·2학기를 합쳐서 표시
+      const officerMap = new Map();
+      [...s1.classOfficers, ...s2.classOfficers].forEach(o => {
+        const key = `${o.grade}_${o.classNum}`;
+        const labelText = `[${o.semester}학기] ${o.text}`;
+        if (!officerMap.has(key)) {
+          officerMap.set(key, { grade: o.grade, classNum: o.classNum, text: labelText });
+        } else {
+          const prev = officerMap.get(key);
+          if (!prev.text.includes(o.text)) {
+            prev.text += `\n${labelText}`;
+          }
+        }
+      });
+
+      return {
+        updatedAt: "1·2학기 합본",
+        commonActivities: [...s1.commonActivities, ...s2.commonActivities],
+        classOfficers: Array.from(officerMap.values()),
+        records: [...s1.records, ...s2.records]
+      };
+    }
+
     function populateClasses(grade) {
       const classSelect = document.getElementById("classSelect");
       const classes = new Set();
@@ -582,14 +664,25 @@
       classSelect.value = state.classNum;
     }
 
+    function getActivityGroupKey(r) {
+      return state.semester === "ALL" ? `[${r.semester}학기] ${r.activity}` : r.activity;
+    }
+
     function updateActivityOptions() {
       const activitySelect = document.getElementById("activitySelect");
-      const classRecords = appData.records.filter(r => r.grade === state.grade && r.classNum === state.classNum);
-      const activities = Array.from(new Set(classRecords.map(r => r.activity).filter(Boolean)));
+      const allRecords = appData.records;
+      const countMap = new Map();
+      allRecords.forEach(r => {
+        if (!r.activity) return;
+        const key = getActivityGroupKey(r);
+        countMap.set(key, (countMap.get(key) || 0) + 1);
+      });
+
+      const activities = Array.from(countMap.keys());
 
       activitySelect.innerHTML =
-        `<option value="ALL">전체 활동 (${activities.length}종)</option>` +
-        activities.map(act => `<option value="${escapeHtml(act)}">${escapeHtml(act)}</option>`).join("");
+        `<option value="ALL">전체 활동 (${activities.length}종 · ${allRecords.length}건)</option>` +
+        activities.map(act => `<option value="${escapeHtml(act)}">${escapeHtml(act)} (${countMap.get(act)}명)</option>`).join("");
 
       if (state.activityFilter !== "ALL" && !activities.includes(state.activityFilter)) {
         state.activityFilter = "ALL";
@@ -599,55 +692,46 @@
 
     async function loadSemesterExcel(semester, forceReload = false) {
       const badge = document.getElementById("updatedBadge");
-      document.getElementById("semesterBadge").textContent = `${semester}학기`;
+      const semLabel = getSemesterLabel(semester);
+      document.getElementById("semesterBadge").textContent = semLabel;
 
-      if (!forceReload && semesterCache[semester]) {
-        appData = semesterCache[semester];
-        badge.textContent = `● ${semester}학기 반영 (${appData.records.length}건)`;
-        badge.className = "hidden 2xl:inline-block text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-1 rounded border border-emerald-200";
-        populateClasses(state.grade);
-        updateActivityOptions();
-        render();
-        return;
-      }
-
-      badge.textContent = `${semester}학기 불러오는 중...`;
+      badge.textContent = `${semLabel} 불러오는 중...`;
       badge.className = "hidden 2xl:inline-block text-[11px] text-indigo-700 font-semibold bg-indigo-50 px-2 py-1 rounded border border-indigo-200";
 
-      const candidateUrls = SEMESTER_FILES[semester] || [];
-      let loadedData = null;
+      if (semester === "ALL") {
+        const [d1, d2] = await Promise.all([
+          fetchSingleSemesterData(1, forceReload),
+          fetchSingleSemesterData(2, forceReload)
+        ]);
 
-      for (const fileUrl of candidateUrls) {
-        try {
-          const res = await fetch(`${fileUrl}?t=${Date.now()}`);
-          if (!res.ok) continue;
-
-          const lastModified = res.headers.get("Last-Modified");
-          const buffer = await res.arrayBuffer();
-          const workbook = XLSX.read(buffer, { type: "array" });
-
-          const dateStr = lastModified
-            ? new Date(lastModified).toLocaleDateString("ko-KR")
-            : `${semester}학기 엑셀`;
-
-          loadedData = parseExcelWorkbook(workbook, `${semester}학기 (${dateStr})`);
-          break;
-        } catch (e) {
-          console.warn(`${fileUrl} 로드 실패:`, e);
+        if (d1 || d2) {
+          appData = mergeSemesterDatasets(d1, d2);
+          const partInfo = [
+            d1 ? `1학기 ${d1.records.length}건` : "1학기 없음",
+            d2 ? `2학기 ${d2.records.length}건` : "2학기 없음"
+          ].join(" + ");
+          badge.textContent = `● 1·2학기 합본 (${partInfo})`;
+          badge.className = "hidden 2xl:inline-block text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-1 rounded border border-emerald-200";
+          if (forceReload) showToast(`1·2학기 합본 데이터(총 ${appData.records.length}건)를 불러왔습니다.`);
+        } else {
+          appData = emptyDataset();
+          badge.textContent = `⚠️ 1·2학기 엑셀 파일 없음`;
+          badge.className = "hidden 2xl:inline-block text-[11px] text-amber-700 font-semibold bg-amber-50 px-2 py-1 rounded border border-amber-200";
+          if (forceReload) showToast("깃허브 저장소에서 1·2학기 엑셀 파일을 찾지 못했습니다.");
         }
-      }
-
-      if (loadedData) {
-        semesterCache[semester] = loadedData;
-        appData = loadedData;
-        badge.textContent = `● ${semester}학기 반영 (${appData.records.length}건)`;
-        badge.className = "hidden 2xl:inline-block text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-1 rounded border border-emerald-200";
-        if (forceReload) showToast(`${semester}학기 엑셀 데이터(${appData.records.length}건)를 불러왔습니다.`);
       } else {
-        appData = emptyDataset();
-        badge.textContent = `⚠️ ${semester}학기 파일 없음 (data_${semester}.xlsx)`;
-        badge.className = "hidden 2xl:inline-block text-[11px] text-amber-700 font-semibold bg-amber-50 px-2 py-1 rounded border border-amber-200";
-        if (forceReload) showToast(`깃허브 저장소에서 data_${semester}.xlsx 파일을 찾지 못했습니다.`);
+        const loadedData = await fetchSingleSemesterData(semester, forceReload);
+        if (loadedData) {
+          appData = loadedData;
+          badge.textContent = `● ${semester}학기 반영 (${appData.records.length}건)`;
+          badge.className = "hidden 2xl:inline-block text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-1 rounded border border-emerald-200";
+          if (forceReload) showToast(`${semester}학기 엑셀 데이터(${appData.records.length}건)를 불러왔습니다.`);
+        } else {
+          appData = emptyDataset();
+          badge.textContent = `⚠️ ${semester}학기 파일 없음 (data_${semester}.xlsx)`;
+          badge.className = "hidden 2xl:inline-block text-[11px] text-amber-700 font-semibold bg-amber-50 px-2 py-1 rounded border border-amber-200";
+          if (forceReload) showToast(`깃허브 저장소에서 data_${semester}.xlsx 파일을 찾지 못했습니다.`);
+        }
       }
 
       populateClasses(state.grade);
@@ -662,14 +746,14 @@
 
       const sem1Btn = document.getElementById("sem1Btn");
       const sem2Btn = document.getElementById("sem2Btn");
+      const semAllBtn = document.getElementById("semAllBtn");
 
-      if (semester === 1) {
-        sem1Btn.className = "px-2.5 py-1 rounded-md text-xs font-bold transition bg-indigo-600 text-white shadow-2xs";
-        sem2Btn.className = "px-2.5 py-1 rounded-md text-xs font-bold transition text-indigo-700 hover:bg-white/70";
-      } else {
-        sem2Btn.className = "px-2.5 py-1 rounded-md text-xs font-bold transition bg-indigo-600 text-white shadow-2xs";
-        sem1Btn.className = "px-2.5 py-1 rounded-md text-xs font-bold transition text-indigo-700 hover:bg-white/70";
-      }
+      const activeSemCls = "px-2.5 py-1 rounded-md text-xs font-bold transition bg-indigo-600 text-white shadow-2xs";
+      const inactiveSemCls = "px-2.5 py-1 rounded-md text-xs font-bold transition text-indigo-700 hover:bg-white/70";
+
+      sem1Btn.className = semester === 1 ? activeSemCls : inactiveSemCls;
+      sem2Btn.className = semester === 2 ? activeSemCls : inactiveSemCls;
+      semAllBtn.className = semester === "ALL" ? activeSemCls : inactiveSemCls;
 
       loadSemesterExcel(semester, false);
     }
@@ -684,21 +768,18 @@
 
       document.getElementById("sem1Btn").addEventListener("click", () => switchSemester(1));
       document.getElementById("sem2Btn").addEventListener("click", () => switchSemester(2));
+      document.getElementById("semAllBtn").addEventListener("click", () => switchSemester("ALL"));
 
       gradeSelect.addEventListener("change", () => {
         state.grade = parseInt(gradeSelect.value, 10);
         state.selectedStudentKey = "ALL";
-        state.activityFilter = "ALL";
         populateClasses(state.grade);
-        updateActivityOptions();
         render();
       });
 
       classSelect.addEventListener("change", () => {
         state.classNum = parseInt(classSelect.value, 10);
         state.selectedStudentKey = "ALL";
-        state.activityFilter = "ALL";
-        updateActivityOptions();
         render();
       });
 
@@ -723,6 +804,7 @@
       const modeActivityBtn = document.getElementById("modeActivityBtn");
       const domainFilterBar = document.getElementById("domainFilterBar");
       const activityFilterBar = document.getElementById("activityFilterBar");
+      const gradeClassWrap = document.getElementById("gradeClassWrap");
 
       function updateModeButtons() {
         const activeCls = "px-2.5 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-700 shadow-2xs";
@@ -733,10 +815,13 @@
 
         domainFilterBar.classList.toggle("hidden", state.mode !== "domain");
         activityFilterBar.classList.toggle("hidden", state.mode !== "activity");
+        gradeClassWrap.classList.toggle("opacity-45", state.mode === "activity");
+        gradeClassWrap.classList.toggle("pointer-events-none", state.mode === "activity");
       }
 
       modeStudentBtn.addEventListener("click", () => {
         state.mode = "student";
+        state.selectedStudentKey = "ALL";
         updateModeButtons();
         render();
       });
@@ -771,6 +856,7 @@
       // Activity filter dropdown
       document.getElementById("activitySelect").addEventListener("change", (e) => {
         state.activityFilter = e.target.value;
+        state.selectedStudentKey = "ALL";
         render();
       });
 
@@ -793,10 +879,11 @@
       // Print Modal Controls
       const printModal = document.getElementById("printModal");
       document.getElementById("openPrintModalBtn").addEventListener("click", () => {
-        const { semester, grade, classNum } = state;
-        document.getElementById("printSingleLabel").textContent = `[${semester}학기] ${grade}학년 ${classNum}반만 인쇄`;
-        document.getElementById("printGradeAllLabel").textContent = `[${semester}학기] ${grade}학년 전체 반 한 번에 인쇄 (반별 페이지 구분)`;
-        document.getElementById("printSchoolAllLabel").textContent = `[${semester}학기] 전학년(1~3학년) 전체 반 한 번에 인쇄`;
+        const semLabel = getSemesterLabel();
+        const { grade, classNum } = state;
+        document.getElementById("printSingleLabel").textContent = `[${semLabel}] ${grade}학년 ${classNum}반만 인쇄`;
+        document.getElementById("printGradeAllLabel").textContent = `[${semLabel}] ${grade}학년 전체 반 한 번에 인쇄 (반별 페이지 구분)`;
+        document.getElementById("printSchoolAllLabel").textContent = `[${semLabel}] 전학년(1~3학년) 전체 반 한 번에 인쇄`;
         printModal.classList.remove("hidden");
       });
       document.getElementById("closePrintModalBtn").addEventListener("click", () => {
@@ -815,8 +902,10 @@
         printChecklists("school");
       });
 
-      // 초기 2학기 데이터 로드
-      loadSemesterExcel(state.semester, false);
+      // 초기 2학기 데이터 로드 (백그라운드에서 1학기도 미리 캐시해 합본 전환 즉시 반영)
+      loadSemesterExcel(state.semester, false).then(() => {
+        fetchSingleSemesterData(1, false);
+      });
     }
 
     // --- 6. Rendering Logic ---
@@ -826,9 +915,18 @@
       return "bg-sky-50 text-sky-700 border-sky-300";
     }
 
+    function getSemesterTagHtml(sem) {
+      if (state.semester !== "ALL") return "";
+      const cls = sem === 1
+        ? "bg-amber-50 text-amber-800 border-amber-300"
+        : "bg-indigo-50 text-indigo-700 border-indigo-300";
+      return `<span class="inline-block px-1.5 py-0.2 mr-1 rounded text-[10px] font-bold border ${cls}">${sem}학기</span>`;
+    }
+
     function renderCommonSection() {
-      const { semester, grade, classNum } = state;
-      document.getElementById("commonHeaderTitle").textContent = `[${semester}학기] ${grade}학년 ${classNum}반 공통 자율 · 임원`;
+      const semLabel = getSemesterLabel();
+      const { grade, classNum } = state;
+      document.getElementById("commonHeaderTitle").textContent = `[${semLabel}] ${grade}학년 ${classNum}반 공통 자율 · 임원`;
       document.getElementById("officerClassLabel").textContent = `${grade}학년 ${classNum}반`;
 
       const officerObj = appData.classOfficers.find(o => o.grade === grade && o.classNum === classNum);
@@ -846,7 +944,9 @@
       commonList.innerHTML = validCommons.map((item, idx) => `
         <div class="p-2.5 hover:bg-slate-50 transition">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.title)}</span>
+            <span class="text-xs font-bold text-slate-800 truncate">
+              ${getSemesterTagHtml(item.semester)}${escapeHtml(item.title)}
+            </span>
             <button
               onclick="copyCommonItem(${idx})"
               class="shrink-0 px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 text-[11px] font-semibold transition"
@@ -867,20 +967,38 @@
     function renderLeftNav(records) {
       const leftNavList = document.getElementById("leftNavList");
       const leftListTitle = document.getElementById("leftListTitle");
+      const isActivityMode = state.mode === "activity";
 
       const groups = new Map();
       records.forEach(rec => {
-        const key = `${String(rec.number).padStart(2, "0")}_${rec.name}`;
+        const key = makeStudentKey(rec);
         if (!groups.has(key)) {
-          groups.set(key, { key, number: rec.number, name: rec.name, count: 0, domains: new Set() });
+          groups.set(key, {
+            key,
+            grade: rec.grade,
+            classNum: rec.classNum,
+            number: rec.number,
+            name: rec.name,
+            count: 0,
+            domains: new Set()
+          });
         }
         const g = groups.get(key);
         g.count += 1;
         g.domains.add(rec.domain);
       });
 
-      const sortedStudents = Array.from(groups.values()).sort((a, b) => a.number - b.number);
-      leftListTitle.textContent = state.mode === "student" ? "학생 빠른 선택 (좌측 클릭)" : "조회된 학생 목록";
+      const sortedStudents = Array.from(groups.values()).sort((a, b) => {
+        if (a.grade !== b.grade) return a.grade - b.grade;
+        if (a.classNum !== b.classNum) return a.classNum - b.classNum;
+        return a.number - b.number;
+      });
+
+      leftListTitle.textContent = isActivityMode
+        ? "활동 참여 학생 전체 명단"
+        : state.mode === "student"
+          ? "학생 빠른 선택 (좌측 클릭)"
+          : "조회된 학생 목록";
 
       if (sortedStudents.length === 0) {
         leftNavList.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">해당 조건의 학생이 없습니다.</div>`;
@@ -906,13 +1024,17 @@
           return `<span class="w-1.5 h-1.5 rounded-full ${has ? color : 'bg-slate-200'}" title="${d}"></span>`;
         }).join("");
 
+        const numLabel = isActivityMode
+          ? `${st.grade}-${st.classNum} ${st.number}번`
+          : `${st.number}번`;
+
         return `
           <button
             onclick="selectStudent('${escapeHtml(st.key)}')"
             class="w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${isSelected ? 'bg-indigo-50 text-indigo-900 font-bold border-l-4 border-indigo-600' : 'hover:bg-slate-50 text-slate-700'}"
           >
             <div class="flex items-center gap-2 min-w-0">
-              <span class="w-6 text-right font-mono text-[11px] text-slate-500 shrink-0">${st.number}번</span>
+              <span class="font-mono text-[11px] text-slate-500 shrink-0 ${isActivityMode ? 'w-14' : 'w-6 text-right'}">${numLabel}</span>
               <span class="truncate font-semibold">${escapeHtml(st.name)}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -934,13 +1056,16 @@
       document.getElementById("resultsContainer").scrollTop = 0;
     };
 
-    function getFilteredClassRecords() {
+    function getFilteredRecords() {
       const { grade, classNum, mode, domainFilter, activityFilter, searchQuery } = state;
-      let classRecords = appData.records.filter(r => r.grade === grade && r.classNum === classNum);
+
+      let filtered = mode === "activity"
+        ? [...appData.records]
+        : appData.records.filter(r => r.grade === grade && r.classNum === classNum);
 
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
-        classRecords = classRecords.filter(r =>
+        filtered = filtered.filter(r =>
           (r.name && r.name.toLowerCase().includes(q)) ||
           (r.activity && r.activity.toLowerCase().includes(q)) ||
           (r.content && r.content.toLowerCase().includes(q))
@@ -948,41 +1073,52 @@
       }
 
       if (mode === "domain" && domainFilter !== "ALL") {
-        classRecords = classRecords.filter(r => r.domain === domainFilter);
+        filtered = filtered.filter(r => r.domain === domainFilter);
       }
 
       if (mode === "activity" && activityFilter !== "ALL") {
-        classRecords = classRecords.filter(r => r.activity === activityFilter);
+        filtered = filtered.filter(r => getActivityGroupKey(r) === activityFilter);
       }
 
-      classRecords.sort((a, b) => a.number - b.number);
-      return classRecords;
+      filtered.sort((a, b) => {
+        if (a.grade !== b.grade) return a.grade - b.grade;
+        if (a.classNum !== b.classNum) return a.classNum - b.classNum;
+        if (a.number !== b.number) return a.number - b.number;
+        return (a.semester || 0) - (b.semester || 0);
+      });
+
+      return filtered;
     }
 
     function render() {
       renderCommonSection();
 
-      const { semester, grade, classNum, mode, domainFilter, activityFilter, selectedStudentKey } = state;
-      document.getElementById("semesterBadge").textContent = `${semester}학기`;
-      document.getElementById("selectedClassTitle").textContent = `${grade}학년 ${classNum}반`;
+      const semLabel = getSemesterLabel();
+      const { grade, classNum, mode, domainFilter, activityFilter, selectedStudentKey } = state;
+      document.getElementById("semesterBadge").textContent = semLabel;
+      document.getElementById("selectedClassTitle").textContent =
+        mode === "activity" ? "전학년 · 전체 반" : `${grade}학년 ${classNum}반`;
 
-      const classRecords = getFilteredClassRecords();
+      const filteredRecords = getFilteredRecords();
 
-      document.getElementById("recordCount").textContent = classRecords.length;
-      const uniqueStudents = new Set(classRecords.map(r => `${r.number}_${r.name}`));
+      document.getElementById("recordCount").textContent = filteredRecords.length;
+      const uniqueStudents = new Set(filteredRecords.map(r => makeStudentKey(r)));
       document.getElementById("studentCount").textContent = uniqueStudents.size;
 
-      renderLeftNav(classRecords);
+      renderLeftNav(filteredRecords);
 
-      let displayRecords = classRecords;
+      let displayRecords = filteredRecords;
       const showAllBtn = document.getElementById("showAllRightBtn");
       const rightSubtitle = document.getElementById("rightSubtitle");
 
       if (selectedStudentKey !== "ALL") {
-        displayRecords = classRecords.filter(r => `${String(r.number).padStart(2, "0")}_${r.name}` === selectedStudentKey);
+        displayRecords = filteredRecords.filter(r => makeStudentKey(r) === selectedStudentKey);
         showAllBtn.classList.remove("hidden");
         const parts = selectedStudentKey.split("_");
-        rightSubtitle.textContent = `· ${parseInt(parts[0], 10)}번 ${parts[1]} 학생 특기사항 (${displayRecords.length}건)`;
+        const stLabel = mode === "activity"
+          ? `${parts[0]}학년 ${parseInt(parts[1], 10)}반 ${parseInt(parts[2], 10)}번 ${parts[3]}`
+          : `${parseInt(parts[2], 10)}번 ${parts[3]}`;
+        rightSubtitle.textContent = `· ${stLabel} 학생 특기사항 (${displayRecords.length}건)`;
       } else {
         showAllBtn.classList.add("hidden");
         if (mode === "student") {
@@ -990,7 +1126,7 @@
         } else if (mode === "domain") {
           rightSubtitle.textContent = `· 영역별 모아보기 (${domainFilter === "ALL" ? "전체 영역" : domainFilter + "활동"})`;
         } else {
-          rightSubtitle.textContent = `· 활동별 모아보기 (${activityFilter === "ALL" ? "전체 활동" : activityFilter})`;
+          rightSubtitle.textContent = `· 활동별 모아보기 (${activityFilter === "ALL" ? "전체 활동 · 학년반 무관" : activityFilter})`;
         }
       }
 
@@ -999,7 +1135,7 @@
       if (displayRecords.length === 0) {
         container.innerHTML = `
           <div class="bg-white border border-slate-300 p-10 text-center">
-            <p class="text-slate-500 font-semibold text-xs">${semester}학기 해당 조건에 조회된 창체 특기사항 기록이 없습니다.</p>
+            <p class="text-slate-500 font-semibold text-xs">${semLabel} 해당 조건에 조회된 창체 특기사항 기록이 없습니다.</p>
           </div>
         `;
         return;
@@ -1020,7 +1156,7 @@
     function renderDenseStudentTable(records, container) {
       const groups = new Map();
       records.forEach((rec, idx) => {
-        const key = `${String(rec.number).padStart(2, "0")}_${rec.name}`;
+        const key = makeStudentKey(rec);
         if (!groups.has(key)) {
           groups.set(key, { number: rec.number, name: rec.name, items: [] });
         }
@@ -1036,7 +1172,7 @@
               <tr class="bg-slate-100 border-b border-slate-300 text-[11px] font-bold text-slate-600 uppercase">
                 <th class="py-2 px-3 border-r border-slate-300 w-24 text-center">번호/성명</th>
                 <th class="py-2 px-2.5 border-r border-slate-300 w-16 text-center">영역</th>
-                <th class="py-2 px-3 border-r border-slate-300 w-44">활동명</th>
+                <th class="py-2 px-3 border-r border-slate-300 w-48">활동명</th>
                 <th class="py-2 px-3 border-r border-slate-300">특기사항 내용 (클릭 시 즉시 복사)</th>
                 <th class="py-2 px-2 w-16 text-center">복사</th>
               </tr>
@@ -1058,7 +1194,7 @@
                       </span>
                     </td>
                     <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-800 leading-snug">
-                      <div>${escapeHtml(item.activity)}</div>
+                      <div>${getSemesterTagHtml(item.semester)}${escapeHtml(item.activity)}</div>
                       ${item.date ? `<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(item.date)}</div>` : ""}
                     </td>
                     <td
@@ -1112,7 +1248,7 @@
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-300 text-[11px] font-bold text-slate-600">
                     <th class="py-1.5 px-2.5 border-r border-slate-200 w-24 text-center">번호/성명</th>
-                    <th class="py-1.5 px-3 border-r border-slate-200 w-44">활동명</th>
+                    <th class="py-1.5 px-3 border-r border-slate-200 w-48">활동명</th>
                     <th class="py-1.5 px-3 border-r border-slate-200">특기사항 내용 (클릭 시 즉시 복사)</th>
                     <th class="py-1.5 px-2 w-16 text-center">복사</th>
                   </tr>
@@ -1124,7 +1260,7 @@
                         ${item.number}번 ${escapeHtml(item.name)}
                       </td>
                       <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-800 leading-snug">
-                        <div>${escapeHtml(item.activity)}</div>
+                        <div>${getSemesterTagHtml(item.semester)}${escapeHtml(item.activity)}</div>
                         ${item.date ? `<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(item.date)}</div>` : ""}
                       </td>
                       <td
@@ -1150,14 +1286,15 @@
       }).join("");
     }
 
-    // 3) 엑셀 스타일 고밀도 활동별 테이블 렌더링
+    // 3) 엑셀 스타일 고밀도 활동별 테이블 렌더링 (전학년·전체 반 모든 참여 학생 표시)
     function renderDenseActivityTable(records, container) {
       const activityGroups = new Map();
       records.forEach((r, idx) => {
-        const key = r.activity || "기타 활동";
+        const key = getActivityGroupKey(r) || "기타 활동";
         if (!activityGroups.has(key)) {
           activityGroups.set(key, {
-            activity: key,
+            semester: r.semester,
+            activity: r.activity || "기타 활동",
             domain: r.domain,
             date: r.date,
             items: []
@@ -1170,6 +1307,7 @@
         <div class="bg-white border border-slate-300 shadow-2xs overflow-x-auto">
           <div class="px-3 py-2 bg-slate-100 border-b border-slate-300 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
+              ${getSemesterTagHtml(group.semester)}
               <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(group.domain)}">${escapeHtml(group.domain)}</span>
               <span class="font-bold text-slate-900 text-xs">${escapeHtml(group.activity)}</span>
               ${group.date ? `<span class="text-[11px] text-slate-500">(${escapeHtml(group.date)})</span>` : ""}
@@ -1180,7 +1318,7 @@
           <table class="w-full border-collapse text-left">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-300 text-[11px] font-bold text-slate-600">
-                <th class="py-1.5 px-2.5 border-r border-slate-200 w-24 text-center">번호/성명</th>
+                <th class="py-1.5 px-2.5 border-r border-slate-200 w-32 text-center">학년반 · 번호/성명</th>
                 <th class="py-1.5 px-3 border-r border-slate-200">특기사항 내용 (클릭 시 즉시 복사)</th>
                 <th class="py-1.5 px-2 w-16 text-center">복사</th>
               </tr>
@@ -1189,7 +1327,7 @@
               ${group.items.map(item => `
                 <tr class="hover:bg-indigo-50/30 transition align-top">
                   <td class="py-2 px-2.5 border-r border-slate-200 font-bold text-slate-800 text-center whitespace-nowrap bg-slate-50/50">
-                    ${item.number}번 ${escapeHtml(item.name)}
+                    <span class="text-indigo-700">${item.grade}-${item.classNum}</span> ${item.number}번 ${escapeHtml(item.name)}
                   </td>
                   <td
                     onclick="copyRecordByIdx(${item._idx})"
@@ -1215,12 +1353,12 @@
     window.copyRecordByIdx = (idx) => {
       const rec = window._currentRecords && window._currentRecords[idx];
       if (rec) {
-        copyText(rec.content, `${rec.number}번 ${rec.name} (${rec.activity}) 문구가 복사되었습니다.`);
+        copyText(rec.content, `[${rec.semester}학기] ${rec.grade}-${rec.classNum} ${rec.number}번 ${rec.name} (${rec.activity}) 문구가 복사되었습니다.`);
       }
     };
 
     // --- 7. 생기부 반영 여부 점검용 A4 인쇄 기능 (단일 반 / 학년 일괄 / 전학년 일괄) ---
-    function buildSingleClassPrintHtml(semester, grade, classNum, classRecords, todayStr) {
+    function buildSingleClassPrintHtml(semLabel, isCombined, grade, classNum, classRecords, todayStr) {
       const uniqueStudents = new Set(classRecords.map(r => `${r.number}_${r.name}`));
 
       const groups = new Map();
@@ -1238,7 +1376,7 @@
           <div style="margin-bottom: 10px; border-bottom: 2px solid #1e293b; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: flex-end;">
             <div>
               <div style="font-size: 14.5pt; font-weight: 800; color: #0f172a;">
-                2026학년도 ${semester}학기 창체 특기사항 생기부 반영 점검표
+                2026학년도 ${semLabel} 창체 특기사항 생기부 반영 점검표
               </div>
               <div style="font-size: 10.5pt; font-weight: 700; color: #334155; margin-top: 2px;">
                 대상 학급: ${grade}학년 ${classNum}반 (대상 학생 ${uniqueStudents.size}명 / 총 ${classRecords.length}건)
@@ -1255,7 +1393,7 @@
               <tr>
                 <th style="width: 68px;">번호/성명</th>
                 <th style="width: 44px;">영역</th>
-                <th style="width: 115px;">활동명</th>
+                <th style="width: 120px;">활동명</th>
                 <th>생기부 입력 특기사항 내용</th>
                 <th style="width: 46px;">반영<br/>확인</th>
                 <th style="width: 75px;">점검 비고</th>
@@ -1273,7 +1411,7 @@
                     ` : ""}
                     <td style="text-align: center; font-weight: 700;">${escapeHtml(item.domain)}</td>
                     <td style="font-weight: 600;">
-                      ${escapeHtml(item.activity)}
+                      ${isCombined ? `<span style="font-size: 8pt; font-weight: 700; color: #1e40af;">[${item.semester}학기]</span> ` : ""}${escapeHtml(item.activity)}
                       ${item.date ? `<div style="font-size: 8pt; color: #64748b; font-weight: 400; margin-top: 2px;">${escapeHtml(item.date)}</div>` : ""}
                     </td>
                     <td style="line-height: 1.45; white-space: pre-line;">${escapeHtml(item.content)}</td>
@@ -1288,38 +1426,47 @@
       `;
     }
 
+    function sortRecordsForClassPrint(list) {
+      return [...list].sort((a, b) => {
+        if (a.number !== b.number) return a.number - b.number;
+        return (a.semester || 0) - (b.semester || 0);
+      });
+    }
+
     function printChecklists(scope) {
-      const { semester, grade, classNum } = state;
+      const semLabel = getSemesterLabel();
+      const isCombined = state.semester === "ALL";
+      const { grade, classNum } = state;
       const todayStr = new Date().toLocaleDateString("ko-KR");
       const sectionsHtml = [];
 
       if (scope === "single") {
-        const classRecords = appData.records
-          .filter(r => r.grade === grade && r.classNum === classNum)
-          .sort((a, b) => a.number - b.number);
+        const classRecords = sortRecordsForClassPrint(
+          appData.records.filter(r => r.grade === grade && r.classNum === classNum)
+        );
 
         if (classRecords.length === 0) {
-          showToast(`${semester}학기 ${grade}학년 ${classNum}반에 인쇄할 특기사항 기록이 없습니다.`);
+          showToast(`${semLabel} ${grade}학년 ${classNum}반에 인쇄할 특기사항 기록이 없습니다.`);
           return;
         }
-        sectionsHtml.push(buildSingleClassPrintHtml(semester, grade, classNum, classRecords, todayStr));
+        sectionsHtml.push(buildSingleClassPrintHtml(semLabel, isCombined, grade, classNum, classRecords, todayStr));
       } else {
         const targetGrades = scope === "grade" ? [grade] : [1, 2, 3];
         targetGrades.forEach(g => {
           const gradeRecords = appData.records.filter(r => r.grade === g);
           const classes = Array.from(new Set(gradeRecords.map(r => r.classNum).filter(c => c > 0))).sort((a, b) => a - b);
           classes.forEach(c => {
-            const cRecords = gradeRecords
-              .filter(r => r.classNum === c)
-              .sort((a, b) => a.number - b.number);
+            const cRecords = sortRecordsForClassPrint(
+              gradeRecords.filter(r => r.classNum === c)
+            );
             if (cRecords.length > 0) {
-              sectionsHtml.push(buildSingleClassPrintHtml(semester, g, c, cRecords, todayStr));
+              sectionsHtml.push(buildSingleClassPrintHtml(semLabel, isCombined, g, c, cRecords, todayStr));
             }
           });
         });
 
         if (sectionsHtml.length === 0) {
-          showToast(`${semester}학기 해당 범위에 인쇄할 특기사항 기록이 없습니다.`);
+          showToast(`${semLabel} 해당 범위에 인쇄할 특기사항 기록이 없습니다.`);
           return;
         }
       }
@@ -1331,7 +1478,12 @@
 
     // --- 8. Admin Modal Controls ---
     const adminModal = document.getElementById("adminModal");
-    document.getElementById("openAdminBtn").addEventListener("click", () => adminModal.classList.remove("hidden"));
+    document.getElementById("openAdminBtn").addEventListener("click", () => {
+      if (state.semester === 1 || state.semester === 2) {
+        document.getElementById("localTargetSemSelect").value = String(state.semester);
+      }
+      adminModal.classList.remove("hidden");
+    });
     document.getElementById("closeAdminBtn").addEventListener("click", () => adminModal.classList.add("hidden"));
 
     document.getElementById("reloadRepoExcelBtn").addEventListener("click", () => {
@@ -1343,6 +1495,7 @@
       const file = e.target.files[0];
       if (!file) return;
 
+      const targetSem = parseInt(document.getElementById("localTargetSemSelect").value, 10) || 2;
       const statusEl = document.getElementById("uploadStatus");
       statusEl.textContent = "엑셀 파일을 분석하는 중입니다...";
 
@@ -1351,9 +1504,9 @@
         const workbook = XLSX.read(buffer, { type: "array" });
 
         const today = new Date();
-        const dateLabel = `${state.semester}학기 (${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")} 미리보기)`;
+        const dateLabel = `${targetSem}학기 (${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")} 미리보기)`;
 
-        parsedNewData = parseExcelWorkbook(workbook, dateLabel);
+        parsedNewData = parseExcelWorkbook(workbook, dateLabel, targetSem);
 
         statusEl.innerHTML = `<span class="text-emerald-700 font-bold">✓ 분석 완료!</span> 학생 기록 <strong>${parsedNewData.records.length}건</strong>, 공통 자율활동 <strong>${parsedNewData.commonActivities.length}건</strong>을 불러왔습니다.`;
         document.getElementById("adminActionButtons").classList.remove("hidden");
@@ -1365,14 +1518,28 @@
 
     document.getElementById("applyLocalBtn").addEventListener("click", () => {
       if (!parsedNewData) return;
-      semesterCache[state.semester] = parsedNewData;
-      appData = parsedNewData;
-      document.getElementById("updatedBadge").textContent = `● ${state.semester}학기 미리보기 (${appData.records.length}건)`;
+      const targetSem = parseInt(document.getElementById("localTargetSemSelect").value, 10) || 2;
+      // 선택된 학기 번호로 레코드 학기 태그 동기화
+      parsedNewData.records.forEach(r => r.semester = targetSem);
+      parsedNewData.commonActivities.forEach(c => c.semester = targetSem);
+      parsedNewData.classOfficers.forEach(o => o.semester = targetSem);
+
+      semesterCache[targetSem] = parsedNewData;
+
+      if (state.semester === "ALL") {
+        appData = mergeSemesterDatasets(semesterCache[1], semesterCache[2]);
+      } else if (state.semester === targetSem) {
+        appData = parsedNewData;
+      } else {
+        switchSemester(targetSem);
+      }
+
+      document.getElementById("updatedBadge").textContent = `● ${getSemesterLabel()} 미리보기 (${appData.records.length}건)`;
       populateClasses(state.grade);
       updateActivityOptions();
       render();
       adminModal.classList.add("hidden");
-      showToast(`선택한 엑셀 데이터가 ${state.semester}학기 화면에 임시 적용되었습니다.`);
+      showToast(`선택한 엑셀 데이터가 ${targetSem}학기(및 합본)에 임시 적용되었습니다.`);
     });
   </script>
 </body>
