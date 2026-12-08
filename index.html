@@ -8,14 +8,14 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
       letter-spacing: -0.015em;
     }
     /* 엑셀 스타일 고밀도 스크롤바 */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
@@ -29,6 +29,49 @@
     }
     @keyframes fadeOut {
       to { opacity: 0; transform: translateY(-4px); }
+    }
+
+    /* --- 시력 배려: 글자 크기 3단계 (기본 / 크게 / 매우 크게) --- */
+    body.font-lg .rec-content { font-size: 14.5px !important; line-height: 1.65 !important; }
+    body.font-lg .rec-title { font-size: 14px !important; }
+    body.font-lg .rec-student { font-size: 14px !important; }
+    body.font-lg .rec-badge { font-size: 12.5px !important; }
+    body.font-lg .common-title { font-size: 14.5px !important; }
+    body.font-lg .common-body { font-size: 13.5px !important; line-height: 1.6 !important; }
+    body.font-lg .nav-item { font-size: 13.5px !important; padding-top: 9px !important; padding-bottom: 9px !important; }
+
+    body.font-xl .rec-content { font-size: 17px !important; line-height: 1.75 !important; letter-spacing: -0.01em; }
+    body.font-xl .rec-title { font-size: 16px !important; }
+    body.font-xl .rec-student { font-size: 16px !important; }
+    body.font-xl .rec-badge { font-size: 14px !important; padding: 3px 8px !important; }
+    body.font-xl .common-title { font-size: 16px !important; }
+    body.font-xl .common-body { font-size: 15.5px !important; line-height: 1.7 !important; }
+    body.font-xl .nav-item { font-size: 15px !important; padding-top: 11px !important; padding-bottom: 11px !important; }
+
+    /* --- 시력 배려: 고대비(진한 검정 글씨 + 선명한 테두리) 모드 --- */
+    body.high-contrast .rec-content,
+    body.high-contrast .rec-title,
+    body.high-contrast .rec-student,
+    body.high-contrast .common-body,
+    body.high-contrast .common-title,
+    body.high-contrast .nav-item {
+      color: #000000 !important;
+      font-weight: 500;
+    }
+    body.high-contrast .rec-student,
+    body.high-contrast .rec-title,
+    body.high-contrast .common-title {
+      font-weight: 800 !important;
+    }
+    body.high-contrast .text-slate-400,
+    body.high-contrast .text-slate-500,
+    body.high-contrast .text-slate-600 {
+      color: #1e293b !important;
+    }
+    body.high-contrast table,
+    body.high-contrast th,
+    body.high-contrast td {
+      border-color: #475569 !important;
     }
 
     /* 생기부 반영 여부 점검용 A4 인쇄 전용 스타일 */
@@ -191,14 +234,30 @@
         </div>
       </div>
 
-      <!-- Right Controls: Search, Print & Admin -->
-      <div class="flex items-center gap-2">
+      <!-- Right Controls: Accessibility (Font Size & High Contrast), Search, Print & Admin -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <!-- 시력 배려: 글자 크기 3단계 + 고대비 버튼 -->
+        <div class="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-300" title="화면 글자 크기를 조절합니다">
+          <button type="button" data-font="normal" class="font-size-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-slate-900 shadow-2xs transition">가</button>
+          <button type="button" data-font="lg" class="font-size-btn px-2 py-0.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900 transition">가+</button>
+          <button type="button" data-font="xl" class="font-size-btn px-2 py-0.5 rounded-md text-sm font-extrabold text-slate-600 hover:text-slate-900 transition">가++</button>
+        </div>
+
+        <button
+          type="button"
+          id="contrastToggleBtn"
+          title="글씨를 진한 검정색으로 선명하게 표시합니다"
+          class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 transition"
+        >
+          고대비
+        </button>
+
         <div class="relative">
           <input
             type="text"
             id="searchInput"
             placeholder="이름, 활동명, 내용 검색..."
-            class="w-36 sm:w-44 pl-7 pr-7 py-1 rounded border border-slate-300 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:border-indigo-500"
+            class="w-32 sm:w-40 pl-7 pr-7 py-1 rounded border border-slate-300 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:border-indigo-500"
           />
           <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -225,40 +284,30 @@
     <!-- 2-Column Split Workspace -->
     <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
       
-      <!-- LEFT PANEL: Common Activities + Student/Nav List -->
-      <aside class="w-full lg:w-[360px] xl:w-[390px] bg-white border-b lg:border-b-0 lg:border-r border-slate-300 flex flex-col shrink-0 max-h-[42vh] lg:max-h-full">
+      <!-- LEFT PANEL: Prominent Common Activities Box + Student/Nav List -->
+      <aside class="w-full lg:w-[370px] xl:w-[410px] bg-white border-b lg:border-b-0 lg:border-r border-slate-300 flex flex-col shrink-0 max-h-[45vh] lg:max-h-full">
         
-        <!-- Collapsible Common & Officer Section -->
-        <div class="border-b border-slate-300 bg-slate-50 shrink-0">
-          <button id="toggleCommonBtn" class="w-full px-3.5 py-2 flex items-center justify-between text-left hover:bg-slate-100 transition">
-            <div class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span id="commonHeaderTitle" class="text-xs font-bold text-slate-800">학급 공통 자율활동 · 임원 안내</span>
+        <!-- Prominent Common Activities Section (공통문구 영역 강조) -->
+        <div class="m-2.5 mb-2 rounded-xl border-2 border-amber-400 bg-amber-50/40 shadow-xs overflow-hidden shrink-0">
+          <button id="toggleCommonBtn" class="w-full px-3.5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-between text-left transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded bg-white text-amber-800 text-[11px] font-extrabold shrink-0">공통문구</span>
+              <span id="commonHeaderTitle" class="text-[13px] font-extrabold tracking-tight truncate">학급 공통 자율활동</span>
+              <span id="commonCountBadge" class="px-1.5 py-0.2 rounded-full bg-amber-700/80 text-white text-[11px] font-bold shrink-0">0건</span>
             </div>
-            <span id="commonToggleIcon" class="text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
-              펼치기 ▼
+            <span id="commonToggleIcon" class="text-[11px] font-bold bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded shrink-0 ml-1">
+              접기 ▲
             </span>
           </button>
 
-          <!-- Collapsible Content (Default Hidden for High Density) -->
-          <div id="commonPanel" class="hidden max-h-72 overflow-y-auto border-t border-slate-200 bg-white divide-y divide-slate-200">
-            <!-- Class Officer Row -->
-            <div class="p-3 bg-amber-50/60">
-              <div class="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-amber-200/70">
-                <span class="text-[13px] font-extrabold text-amber-950">📌 <span id="officerClassLabel"></span> 학급 임원 임기</span>
-                <button id="copyOfficerBtn" class="shrink-0 px-2 py-0.5 rounded bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">
-                  복사
-                </button>
-              </div>
-              <p id="officerText" class="text-xs text-slate-700 leading-snug whitespace-pre-line"></p>
-            </div>
-            <!-- Common Activities List -->
-            <div id="commonList" class="divide-y divide-slate-300"></div>
+          <!-- Common Activities Content (Default Open) -->
+          <div id="commonPanel" class="max-h-64 overflow-y-auto bg-white divide-y divide-amber-200/80">
+            <div id="commonList" class="divide-y divide-amber-200/80"></div>
           </div>
         </div>
 
         <!-- Left List Header -->
-        <div class="px-3.5 py-2 bg-slate-100 border-b border-slate-300 flex items-center justify-between shrink-0">
+        <div class="px-3.5 py-2 bg-slate-100 border-y border-slate-300 flex items-center justify-between shrink-0">
           <span id="leftListTitle" class="text-xs font-bold text-slate-700">학생 명단</span>
           <span class="text-[11px] text-slate-500">
             총 <strong id="studentCount" class="text-slate-800">0</strong>명 · 기록 <strong id="recordCount" class="text-indigo-700">0</strong>건
@@ -392,7 +441,7 @@
   </div>
 
   <!-- Fallback JSON Data -->
-  <script id="embedded-data" type="application/json">{"updatedAt":"2026-12-04","commonActivities":[],"classOfficers":[],"records":[]}</script>
+  <script id="embedded-data" type="application/json">{"updatedAt":"2026-12-04","commonActivities":[],"records":[]}</script>
 
   <script>
     // --- 1. State & Data Initialization ---
@@ -405,7 +454,6 @@
     const emptyDataset = () => ({
       updatedAt: "",
       commonActivities: [],
-      classOfficers: [],
       records: []
     });
 
@@ -427,9 +475,33 @@
       activityFilter: "ALL",
       printDomainFilter: "ALL", // 'ALL' | '자율' | '진로' | '동아리'
       searchQuery: "",
-      commonOpen: false,
-      selectedStudentKey: "ALL"
+      commonOpen: true,
+      selectedStudentKey: "ALL",
+      fontSize: localStorage.getItem("hwahong_font_size") || "normal", // 'normal' | 'lg' | 'xl'
+      highContrast: localStorage.getItem("hwahong_high_contrast") === "true"
     };
+
+    function applyAccessibilityPrefs() {
+      document.body.classList.remove("font-lg", "font-xl");
+      if (state.fontSize === "lg") document.body.classList.add("font-lg");
+      if (state.fontSize === "xl") document.body.classList.add("font-xl");
+
+      document.querySelectorAll(".font-size-btn").forEach(btn => {
+        const isActive = btn.dataset.font === state.fontSize;
+        btn.classList.toggle("bg-white", isActive);
+        btn.classList.toggle("text-indigo-700", isActive);
+        btn.classList.toggle("shadow-2xs", isActive);
+        btn.classList.toggle("text-slate-600", !isActive);
+      });
+
+      document.body.classList.toggle("high-contrast", state.highContrast);
+      const contrastBtn = document.getElementById("contrastToggleBtn");
+      if (contrastBtn) {
+        contrastBtn.className = state.highContrast
+          ? "px-2 py-1 rounded-lg border border-slate-900 bg-slate-900 text-[11px] font-extrabold text-white transition"
+          : "px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 transition";
+      }
+    }
 
     function getSemesterLabel(sem = state.semester) {
       return sem === "ALL" ? "1·2학기 합본" : `${sem}학기`;
@@ -505,7 +577,7 @@
       return `${rec.grade}_${String(rec.classNum).padStart(2, "0")}_${String(rec.number).padStart(2, "0")}_${rec.name}`;
     }
 
-    // --- 4. Shared Excel Workbook Parser (1·2학기 공용) ---
+    // --- 4. Shared Excel Workbook Parser (학급 임원 임기를 0번 공통 자율영역으로 통합) ---
     function parseExcelWorkbook(workbook, updatedLabel, semNum) {
       const commonActivities = [];
       const commonSheetName = workbook.SheetNames.find(
@@ -529,22 +601,23 @@
           const titleVal = String(r[2] || "").replace(/\n/g, " ").trim();
           const deptVal = String(r[3] || "").trim();
           const textVal = String(r[4] || "").trim();
-          if (titleVal && textVal) {
-            commonActivities.push({
-              semester: semNum,
-              date: dateVal,
-              time: timeVal,
-              title: titleVal,
-              dept: deptVal,
-              text: textVal
-            });
-          }
+
+          if (!titleVal || !textVal) continue;
+          if (titleVal === "활동세부내용" || titleVal === "활동명" || textVal === "공통문구") continue;
+
+          commonActivities.push({
+            semester: semNum,
+            date: dateVal,
+            time: timeVal,
+            title: titleVal,
+            dept: deptVal,
+            text: textVal
+          });
         }
       }
 
       const skipKeywords = ["통합데이터", "창체일정", "공통 자율활동", "공통자율", "부서별 활동 모음"];
       const records = [];
-      const classOfficers = [];
 
       workbook.SheetNames.forEach(sheetName => {
         if (skipKeywords.some(k => sheetName.includes(k))) return;
@@ -565,6 +638,7 @@
         else if (metaDomainRaw.includes("동아리")) domain = "동아리";
 
         const cleanSheetTitle = sheetName.trim();
+        const isOfficerSheet = sheetName.includes("학급 임원");
 
         for (let i = headerIdx + 1; i < rows.length; i++) {
           const r = rows[i];
@@ -577,8 +651,19 @@
 
           if (!contentStr || isNaN(gInt) || isNaN(cInt)) continue;
 
-          if (sheetName.includes("학급 임원")) {
-            classOfficers.push({ semester: semNum, grade: gInt, classNum: cInt, text: contentStr });
+          if (isOfficerSheet) {
+            records.push({
+              semester: semNum,
+              grade: gInt,
+              classNum: cInt,
+              number: 0,
+              name: "공통",
+              activity: actStr || "학급 임원 활동",
+              domain: "자율",
+              date: metaDate,
+              content: contentStr,
+              sheet: cleanSheetTitle
+            });
             continue;
           }
 
@@ -603,7 +688,6 @@
       return {
         updatedAt: updatedLabel,
         commonActivities,
-        classOfficers,
         records
       };
     }
@@ -641,24 +725,9 @@
       const s1 = d1 || emptyDataset();
       const s2 = d2 || emptyDataset();
 
-      const officerMap = new Map();
-      [...s1.classOfficers, ...s2.classOfficers].forEach(o => {
-        const key = `${o.grade}_${o.classNum}`;
-        const labelText = `[${o.semester}학기] ${o.text}`;
-        if (!officerMap.has(key)) {
-          officerMap.set(key, { grade: o.grade, classNum: o.classNum, text: labelText });
-        } else {
-          const prev = officerMap.get(key);
-          if (!prev.text.includes(o.text)) {
-            prev.text += `\n${labelText}`;
-          }
-        }
-      });
-
       return {
         updatedAt: "1·2학기 합본",
         commonActivities: [...s1.commonActivities, ...s2.commonActivities],
-        classOfficers: Array.from(officerMap.values()),
         records: [...s1.records, ...s2.records]
       };
     }
@@ -667,7 +736,6 @@
       const classSelect = document.getElementById("classSelect");
       const classes = new Set();
       appData.records.forEach(r => { if (r.grade === grade && r.classNum > 0) classes.add(r.classNum); });
-      appData.classOfficers.forEach(o => { if (o.grade === grade && o.classNum > 0) classes.add(o.classNum); });
       const sorted = Array.from(classes).sort((a, b) => a - b);
       const list = sorted.length > 0 ? sorted : [1,2,3,4,5,6,7,8,9,10,11,12];
 
@@ -779,6 +847,25 @@
     function initApp() {
       if (isInitialized) return;
       isInitialized = true;
+
+      applyAccessibilityPrefs();
+
+      // 글자 크기 조절 버튼 이벤트
+      document.querySelectorAll(".font-size-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.fontSize = btn.dataset.font;
+          localStorage.setItem("hwahong_font_size", state.fontSize);
+          applyAccessibilityPrefs();
+        });
+      });
+
+      // 고대비 모드 토글 버튼 이벤트
+      document.getElementById("contrastToggleBtn").addEventListener("click", () => {
+        state.highContrast = !state.highContrast;
+        localStorage.setItem("hwahong_high_contrast", String(state.highContrast));
+        applyAccessibilityPrefs();
+        showToast(state.highContrast ? "고대비(진한 글씨) 모드가 켜졌습니다." : "기본 화면 모드로 전환되었습니다.");
+      });
 
       const gradeSelect = document.getElementById("gradeSelect");
       const classSelect = document.getElementById("classSelect");
@@ -906,7 +993,7 @@
       toggleCommonBtn.addEventListener("click", () => {
         state.commonOpen = !state.commonOpen;
         commonPanel.classList.toggle("hidden", !state.commonOpen);
-        commonToggleIcon.textContent = state.commonOpen ? "숨기기 ▲" : "펼치기 ▼";
+        commonToggleIcon.textContent = state.commonOpen ? "접기 ▲" : "펼치기 ▼";
       });
 
       // Show all students button
@@ -978,46 +1065,41 @@
       return `<span class="inline-block px-1.5 py-0.2 mr-1.5 rounded text-[10px] font-bold border align-middle ${cls}">${sem}학기</span>`;
     }
 
-    // 3) 공통문구란 타이틀 시인성 강화 렌더링
+    // 좌측 '공통문구' 박스 렌더링
     function renderCommonSection() {
       const semLabel = getSemesterLabel();
-      const { grade, classNum } = state;
-      document.getElementById("commonHeaderTitle").textContent = `[${semLabel}] ${grade}학년 ${classNum}반 공통 자율 · 임원`;
-      document.getElementById("officerClassLabel").textContent = `${grade}학년 ${classNum}반`;
-
-      const officerObj = appData.classOfficers.find(o => o.grade === grade && o.classNum === classNum);
-      const officerText = officerObj ? officerObj.text : "등록된 학급 임원 임기 안내가 없습니다.";
-      document.getElementById("officerText").textContent = officerText;
-      document.getElementById("copyOfficerBtn").onclick = () => copyText(officerText, "학급 임원 임기 문구가 복사되었습니다.");
+      document.getElementById("commonHeaderTitle").textContent = `${semLabel} 학급 공통 자율활동`;
 
       const commonList = document.getElementById("commonList");
       const validCommons = appData.commonActivities.filter(c => c.text && c.text.trim() !== "");
+      document.getElementById("commonCountBadge").textContent = `${validCommons.length}건`;
+
       if (validCommons.length === 0) {
-        commonList.innerHTML = `<p class="p-3 text-xs text-slate-400">등록된 공통 자율활동 문구가 없습니다.</p>`;
+        commonList.innerHTML = `<p class="p-3.5 text-xs text-slate-500 text-center">등록된 공통 자율활동 문구가 없습니다.</p>`;
         return;
       }
 
       commonList.innerHTML = validCommons.map((item, idx) => `
-        <div class="p-3 hover:bg-slate-50/70 transition">
-          <div class="flex items-start justify-between gap-2 mb-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50/80 border border-indigo-200/80">
+        <div class="p-3 hover:bg-amber-50/40 transition">
+          <div class="flex items-start justify-between gap-2 mb-1.5 px-2.5 py-1.5 rounded-lg bg-amber-100/70 border border-amber-300/80">
             <div class="min-w-0">
-              <div class="text-[13.5px] font-extrabold text-indigo-950 leading-snug break-keep">
+              <div class="common-title text-[13px] font-extrabold text-slate-900 leading-snug break-keep">
                 ${getSemesterTagHtml(item.semester)}${escapeHtml(item.title)}
               </div>
               ${(item.date || item.dept) ? `
-                <div class="text-[11px] font-medium text-indigo-700/80 mt-0.5">
+                <div class="text-[11px] font-semibold text-amber-900/80 mt-0.5">
                   ${[item.date, item.dept].filter(Boolean).map(escapeHtml).join(" · ")}
                 </div>
               ` : ""}
             </div>
             <button
               onclick="copyCommonItem(${idx})"
-              class="shrink-0 mt-0.5 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-2xs transition"
+              class="shrink-0 mt-0.5 px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-2xs transition"
             >
               복사
             </button>
           </div>
-          <p class="text-xs text-slate-700 leading-[1.5] whitespace-pre-line px-1">${escapeHtml(item.text)}</p>
+          <p class="common-body text-xs text-slate-700 leading-[1.5] whitespace-pre-line px-1">${escapeHtml(item.text)}</p>
         </div>
       `).join("");
 
@@ -1072,7 +1154,7 @@
       const allRowHtml = `
         <button
           onclick="selectStudent('ALL')"
-          class="w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${allActive ? 'bg-indigo-50 text-indigo-800 font-bold border-l-4 border-indigo-600' : 'hover:bg-slate-50 text-slate-700 font-semibold'}"
+          class="nav-item w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${allActive ? 'bg-indigo-50 text-indigo-800 font-bold border-l-4 border-indigo-600' : 'hover:bg-slate-50 text-slate-700 font-semibold'}"
         >
           <span>📋 전체 학생 모두 보기</span>
           <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">${sortedStudents.length}명</span>
@@ -1094,7 +1176,7 @@
         return `
           <button
             onclick="selectStudent('${escapeHtml(st.key)}')"
-            class="w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${isSelected ? 'bg-indigo-50 text-indigo-900 font-bold border-l-4 border-indigo-600' : 'hover:bg-slate-50 text-slate-700'}"
+            class="nav-item w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${isSelected ? 'bg-indigo-50 text-indigo-900 font-bold border-l-4 border-indigo-600' : 'hover:bg-slate-50 text-slate-700'}"
           >
             <div class="flex items-center gap-2 min-w-0">
               <span class="font-mono text-[11px] text-slate-500 shrink-0 ${isActivityAll ? 'w-14' : 'w-6 text-right'}">${numLabel}</span>
@@ -1256,23 +1338,23 @@
                   <tr class="hover:bg-indigo-50/30 transition align-top ${i < rowSpan - 1 ? 'border-b border-slate-200' : ''}">
                     ${i === 0 ? `
                       <td rowspan="${rowSpan}" class="py-2.5 px-2.5 border-r border-slate-300 bg-slate-50/70 text-center align-top">
-                        <div class="font-bold text-slate-900 text-xs">${student.number}번 ${escapeHtml(student.name)}</div>
+                        <div class="rec-student font-bold text-slate-900 text-xs">${student.number}번 ${escapeHtml(student.name)}</div>
                         <div class="text-[10px] text-slate-500 mt-0.5">총 ${rowSpan}건</div>
                       </td>
                     ` : ''}
                     <td class="py-2 px-2 border-r border-slate-200 text-center whitespace-nowrap">
-                      <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(item.domain)}">
+                      <span class="rec-badge inline-block px-1.5 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(item.domain)}">
                         ${escapeHtml(item.domain)}
                       </span>
                     </td>
                     <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-800 leading-snug">
-                      <div>${getSemesterTagHtml(item.semester)}${escapeHtml(item.activity)}</div>
+                      <div class="rec-title">${getSemesterTagHtml(item.semester)}${escapeHtml(item.activity)}</div>
                       ${item.date ? `<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(item.date)}</div>` : ""}
                     </td>
                     <td
                       onclick="copyRecordByIdx(${item._idx})"
                       title="클릭하면 내용이 복사됩니다"
-                      class="py-2 px-3 border-r border-slate-200 text-slate-800 leading-[1.55] whitespace-pre-line cursor-pointer hover:bg-indigo-50/70 transition"
+                      class="rec-content py-2 px-3 border-r border-slate-200 text-slate-800 leading-[1.55] whitespace-pre-line cursor-pointer hover:bg-indigo-50/70 transition"
                     >${escapeHtml(item.content)}</td>
                     <td class="py-2 px-2 text-center whitespace-nowrap">
                       <button
@@ -1309,8 +1391,8 @@
           <div class="bg-white border border-slate-300 shadow-2xs overflow-x-auto">
             <div class="px-3 py-2 bg-slate-100 border-b border-slate-300 flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(domain)}">${domain}활동</span>
-                <span class="font-bold text-slate-900 text-xs">${domain}활동 특기사항</span>
+                <span class="rec-badge px-2 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(domain)}">${domain}활동</span>
+                <span class="rec-title font-bold text-slate-900 text-xs">${domain}활동 특기사항</span>
               </div>
               <span class="text-[11px] font-semibold text-slate-600">${items.length}건</span>
             </div>
@@ -1334,18 +1416,18 @@
                       <tr class="hover:bg-indigo-50/30 transition align-top ${i < rowSpan - 1 ? 'border-b border-slate-200' : ''}">
                         ${i === 0 ? `
                           <td rowspan="${rowSpan}" class="py-2.5 px-2.5 border-r border-slate-300 bg-slate-50/70 text-center align-top">
-                            <div class="font-bold text-slate-900 text-xs">${student.number}번 ${escapeHtml(student.name)}</div>
+                            <div class="rec-student font-bold text-slate-900 text-xs">${student.number}번 ${escapeHtml(student.name)}</div>
                             ${rowSpan > 1 ? `<div class="text-[10px] text-slate-500 mt-0.5">${rowSpan}건</div>` : ""}
                           </td>
                         ` : ""}
                         <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-800 leading-snug">
-                          <div>${getSemesterTagHtml(item.semester)}${escapeHtml(item.activity)}</div>
+                          <div class="rec-title">${getSemesterTagHtml(item.semester)}${escapeHtml(item.activity)}</div>
                           ${item.date ? `<div class="text-[10px] text-slate-400 font-normal mt-0.5">${escapeHtml(item.date)}</div>` : ""}
                         </td>
                         <td
                           onclick="copyRecordByIdx(${item._idx})"
                           title="클릭하면 내용이 복사됩니다"
-                          class="py-2 px-3 border-r border-slate-200 text-slate-800 leading-[1.55] whitespace-pre-line cursor-pointer hover:bg-indigo-50/70 transition"
+                          class="rec-content py-2 px-3 border-r border-slate-200 text-slate-800 leading-[1.55] whitespace-pre-line cursor-pointer hover:bg-indigo-50/70 transition"
                         >${escapeHtml(item.content)}</td>
                         <td class="py-2 px-2 text-center whitespace-nowrap">
                           <button
@@ -1388,8 +1470,8 @@
           <div class="px-3 py-2 bg-slate-100 border-b border-slate-300 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
               ${getSemesterTagHtml(group.semester)}
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(group.domain)}">${escapeHtml(group.domain)}</span>
-              <span class="font-bold text-slate-900 text-xs">${escapeHtml(group.activity)}</span>
+              <span class="rec-badge px-2 py-0.5 rounded text-[11px] font-bold border ${getDomainBadgeClass(group.domain)}">${escapeHtml(group.domain)}</span>
+              <span class="rec-title font-bold text-slate-900 text-xs">${escapeHtml(group.activity)}</span>
               ${group.date ? `<span class="text-[11px] text-slate-500">(${escapeHtml(group.date)})</span>` : ""}
             </div>
             <span class="text-[11px] font-semibold text-slate-600 shrink-0">참여 ${group.items.length}명</span>
@@ -1408,13 +1490,13 @@
             <tbody class="divide-y divide-slate-200 text-xs">
               ${group.items.map(item => `
                 <tr class="hover:bg-indigo-50/30 transition align-top">
-                  <td class="py-2 px-2.5 border-r border-slate-200 font-bold text-slate-800 text-center whitespace-nowrap bg-slate-50/50">
+                  <td class="rec-student py-2 px-2.5 border-r border-slate-200 font-bold text-slate-800 text-center whitespace-nowrap bg-slate-50/50">
                     ${showGradeClass ? `<span class="text-indigo-700">${item.grade}-${item.classNum}</span> ` : ""}${item.number}번 ${escapeHtml(item.name)}
                   </td>
                   <td
                     onclick="copyRecordByIdx(${item._idx})"
                     title="클릭하면 내용이 복사됩니다"
-                    class="py-2 px-3 border-r border-slate-200 text-slate-800 leading-[1.55] whitespace-pre-line cursor-pointer hover:bg-indigo-50/70 transition"
+                    class="rec-content py-2 px-3 border-r border-slate-200 text-slate-800 leading-[1.55] whitespace-pre-line cursor-pointer hover:bg-indigo-50/70 transition"
                   >${escapeHtml(item.content)}</td>
                   <td class="py-2 px-2 text-center whitespace-nowrap">
                     <button
@@ -1439,7 +1521,7 @@
       }
     };
 
-    // --- 7. 생기부 반영 여부 점검용 A4 인쇄 기능 (담임확인란 제거 + 영역별 선택 인쇄) ---
+    // --- 7. 생기부 반영 여부 점검용 A4 인쇄 기능 (0번 공통 학급임원 포함 + 영역별 선택 인쇄) ---
     function buildSingleClassPrintHtml(semLabel, domainLabel, isCombined, grade, classNum, classRecords, todayStr) {
       const uniqueStudents = new Set(classRecords.map(r => `${r.number}_${r.name}`));
 
@@ -1461,7 +1543,7 @@
                 2026학년도 ${semLabel} 창체 특기사항 생기부 반영 점검표 (${domainLabel})
               </div>
               <div style="font-size: 10.5pt; font-weight: 700; color: #334155; margin-top: 2px;">
-                대상 학급: ${grade}학년 ${classNum}반 (대상 학생 ${uniqueStudents.size}명 / 총 ${classRecords.length}건)
+                대상 학급: ${grade}학년 ${classNum}반 (대상 ${uniqueStudents.size}명 / 총 ${classRecords.length}건)
               </div>
             </div>
             <div style="text-align: right; font-size: 9pt; color: #475569;">
@@ -1607,7 +1689,6 @@
       const targetSem = parseInt(document.getElementById("localTargetSemSelect").value, 10) || 2;
       parsedNewData.records.forEach(r => r.semester = targetSem);
       parsedNewData.commonActivities.forEach(c => c.semester = targetSem);
-      parsedNewData.classOfficers.forEach(o => o.semester = targetSem);
 
       semesterCache[targetSem] = parsedNewData;
 
